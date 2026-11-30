@@ -163,6 +163,10 @@
   }
   .btn-ghost:hover { background: var(--bg); color: var(--text); }
   .btn-sm { padding: 5px 12px; font-size: 12.5px; }
+  /* 报价表格内联输入框：紧凑内边距统一走类，不再逐格写 style */
+  .grid-in { padding: 6px 8px; }
+  /* 拖拽 Excel 到「导入表价」卡片时的提示态 */
+  .drop-hover { outline: 2px dashed var(--primary); outline-offset: 2px; background: var(--primary-soft); }
   .btn-danger { background: var(--red-soft); color: var(--red); }
   .btn-row { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
   /* ===== 标签 ===== */
@@ -403,6 +407,46 @@
     .mobile-cards td[data-label="操作"] > button { align-self: flex-start; }
     .mobile-cards td[data-label="操作"] .rate-actions { width: 100%; justify-content: space-between; }
     .mobile-cards td[data-label="操作"] .rate-actions .btn { flex: 0 0 auto; min-width: 0; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+    /* --- 多票询价表：手机端 9 列改卡片，一票一张 --- */
+    #multiCard .multi-grid { display: block; width: 100%; }
+    #multiCard .multi-grid colgroup, #multiCard .multi-grid thead { display: none; }
+    #multiCard .multi-grid tbody { display: block; counter-reset: multirow; }
+    #multiCard .multi-grid tr {
+      display: block;
+      counter-increment: multirow;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 10px;
+      padding: 4px 12px 8px;
+    }
+    #multiCard .multi-grid tr::before {
+      content: "第 " counter(multirow) " 票";
+      display: block;
+      padding: 4px 0 2px;
+      font-size: 12px;
+      color: var(--text-3);
+    }
+    #multiCard .multi-grid tr:hover td { background: transparent; }
+    #multiCard .multi-grid td {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 0;
+      border-bottom: 1px dashed var(--border);
+      text-align: left;
+      font-size: 13px;
+    }
+    #multiCard .multi-grid td:last-child { border-bottom: none; }
+    #multiCard .multi-grid td::before {
+      content: attr(data-label);
+      flex: 0 0 68px;
+      color: var(--text-3);
+      font-size: 12px;
+    }
+    #multiCard .multi-grid td input { flex: 1 1 0; width: auto; min-width: 0; max-width: 100%; }
+    #multiCard .multi-grid td.rate-ref-cell { flex-wrap: wrap; }
+    #multiCard .multi-grid td.rate-ref-cell > div { margin-top: 0 !important; }
     /* --- 报价记录：手机端只显示两行，整卡点击看详情 --- */
     tbody.inq-compact tr {
       display: grid;
@@ -741,7 +785,7 @@
     </div>
   </div>
 
-  <div class="card">
+  <div class="card" id="rateImportCard">
     <div class="card-title">导入表价</div>
     <div class="row row-3 rate-meta-row">
       <div class="field" style="margin:0">
@@ -760,6 +804,7 @@
       <button class="btn btn-ghost" id="btnOpenTransfer">转运费</button>
       <input type="file" id="excelFile" accept=".xlsx,.xls" style="display:none">
     </div>
+    <div id="rateDropHint" style="margin-top:8px;font-size:12px;color:var(--text-3)">也可以把 .xlsx 文件直接拖到这张卡片里，松手即解析。</div>
     <div id="panePaste" style="display:none;margin-top:10px">
       <textarea id="pastedRate" rows="4" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-size:13px" placeholder="粘贴航司发的文字表价..."></textarea>
       <div class="btn-row" style="margin-top:8px">
@@ -893,8 +938,8 @@
     <div id="syncAccountRow" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <input id="syncUsername" placeholder="用户名" style="font-size:12px;padding:5px 8px;flex:1 1 88px;min-width:80px;text-transform:lowercase">
       <input id="syncPassword" type="password" placeholder="密码" style="font-size:12px;padding:5px 8px;flex:1 1 88px;min-width:80px">
-      <button class="btn btn-primary btn-sm" id="btnSaveSync" style="padding:5px 12px">登录</button>
-      <button class="btn btn-ghost btn-sm" id="btnCloudSync" style="padding:5px 12px">云端同步</button>
+      <button class="btn btn-primary btn-sm" id="btnSaveSync">登录</button>
+      <button class="btn btn-ghost btn-sm" id="btnCloudSync">云端同步</button>
     </div>
     <div id="syncStatus" style="margin-top:6px;font-size:12px;color:var(--text-3)"></div>
   </div>
@@ -909,17 +954,17 @@
         <option value="1">保留 1 年</option>
         <option value="2">保留 2 年</option>
       </select>
-      <button class="btn btn-ghost btn-sm" id="btnRunRetention" style="padding:5px 12px">立即清理</button>
+      <button class="btn btn-ghost btn-sm" id="btnRunRetention">立即清理</button>
     </div>
     <div id="retentionStatus" style="font-size:12px;color:var(--text-3)"></div>
   </div>
   <div class="card">
     <div class="card-title">本地数据管理</div>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <button class="btn btn-primary btn-sm" id="btnExport" style="padding:5px 12px">备份</button>
-      <button class="btn btn-ghost btn-sm" id="btnImport" style="padding:5px 12px">恢复</button>
-      <button class="btn btn-ghost btn-sm" id="btnExportCSV" style="padding:5px 12px">导出CSV</button>
-      <button class="btn btn-danger btn-sm" id="btnWipe" style="padding:5px 12px">清空全部数据</button>
+      <button class="btn btn-primary btn-sm" id="btnExport">备份</button>
+      <button class="btn btn-ghost btn-sm" id="btnImport">恢复</button>
+      <button class="btn btn-ghost btn-sm" id="btnExportCSV">导出CSV</button>
+      <button class="btn btn-danger btn-sm" id="btnWipe">清空全部数据</button>
     </div>
     <input type="file" id="importFile" accept=".json" style="display:none">
   </div>
@@ -1189,10 +1234,10 @@ const NOISE_DEST = new Set([
   'BOX','BAG','BULK','PLT','PAL','PVG','SHA','CAN','PEK','HKG','SZX','NRT','KIX','ICN','SIN',
   'BKK','JED','RUH','CGO','TFU','WUH','NGB','TAO','DLC','TSN','CKG','KMG','HGH',
   'FOC','CSX','HRB','SHE','URC','LXA','JNB','DKR','LOS','CAI','ADD','RUN','MBA',
-  'DIM','DIMS','VW','GROSS','VOL','CHARGEABLE',
+  'DIM','DIMS','VW','VOL','CHARGEABLE',
   'AOD','POR','DES','REF','QTY','LCL','FCL',
   'CMS','CM','MM','MTR','INCH','FEET','LBS','KG','WT','DIMENSION','SIZE',
-  'AOL','AOD','COMM','CARGO','DATA','AWB','MAW','HAW','ORIG','DEST','POL','POD'
+  'AOL','COMM','CARGO','DATA','AWB','MAW','HAW','ORIG','DEST','POL','POD'
 ]);
 
 // 出发港/国内段三字码（非目的港）：多票拆分与统配解析共用
@@ -1265,15 +1310,17 @@ function parseText(text) {
 
   // 包装方式：wooden crates / cartons / pallets / boxes / cases / bags / drums → 中文包装名进备注（去重保序；数字连写不加前词边界）
   {
+    const PACK_RULES = [
+      [/(?:wooden\s+)?crates?|(?:wooden\s+)?boxes?/i, '木箱'],
+      [/cartons?|ctns?/i, '纸箱'],
+      [/pallets?|plts?|托/i, '托盘'],
+      [/cases?/i, '箱'],
+      [/bags?/i, '袋'],
+      [/fiber\s*drums?|drums?/i, '桶']
+    ];
     const packParts = [];
     const pushPack = (zh) => { if (zh && !packParts.includes(zh)) packParts.push(zh); };
-    if (/(?:wooden\s+)?crates?/i.test(t)) pushPack('木箱');
-    else if (/(?:wooden\s+)?boxes?/i.test(t)) pushPack('木箱');
-    if (/cartons?|ctns?/i.test(t)) pushPack('纸箱');
-    if (/pallets?|plts?|托/i.test(t)) pushPack('托盘');
-    if (/cases?/i.test(t)) pushPack('箱');
-    if (/bags?/i.test(t)) pushPack('袋');
-    if (/fiber\s*drums?|drums?/i.test(t)) pushPack('桶');
+    PACK_RULES.forEach(([re, zh]) => { if (re.test(t)) pushPack(zh); });
     if (packParts.length) out.remark = packParts.join('；');
   }
 
@@ -1359,29 +1406,15 @@ function parseTextMulti(text) {
   let t = smartComma(text).trim();
   if (!t) return [];
 
-  // 并列目的港：开头（可带 AOD:）连续 2+ 个三字码用 / 或 & 连接，共用后续同一段货物数据
+  // 并列目的港：开头（可带 AOD:）或任意位置的 AOD: 前缀后，连续 2+ 个三字码用 / 或 & 连接，共用后续同一段货物数据
   // 例："AOD:SAP/XPL ...20cartons"→SAP/XPL；"GRU/VCP ...2pallets"→GRU/VCP；"WAW/CDG/BRU ..."；"UIO &GYE"
-  const grpRe = /^(?:AOD\s*[:：]\s*)?((?:[A-Za-z]{3})\s*[\/&]\s*[A-Za-z]{3}(?:\s*[\/&]\s*[A-Za-z]{3})*)/;
+  const grpRe = /^(?:AOD\s*[:：]\s*)?((?:[A-Za-z]{3})\s*[\/&]\s*[A-Za-z]{3}(?:\s*[\/&]\s*[A-Za-z]{3})*)|AOD\s*[:：]\s*((?:[A-Z]{3})\s*[\/&]\s*[A-Z]{3}(?:\s*[\/&]\s*[A-Z]{3})*)/i;
   const groupMatch = t.match(grpRe);
   if (groupMatch) {
-    const codes = groupMatch[1].split(/[\/&\s]+/).filter(x => /^[A-Za-z]{3}$/.test(x)).map(x => x.toUpperCase())
+    const codes = (groupMatch[1] || groupMatch[2] || '').split(/[\/&\s]+/)
+      .filter(x => /^[A-Za-z]{3}$/.test(x)).map(x => x.toUpperCase())
       .filter(c => !DEPOT_CODES.includes(c) && !NOISE_DEST.has(c));
-    const rest = t.slice(groupMatch[0].length).trim();
-    if (codes.length >= 2 && rest) {
-      const p = parseText(rest);
-      if (p.weight || p.volume || p.pieces) {
-        return codes.map(cd => ({ ...p, dest: cd, rawDest: cd }));
-      }
-    }
-  }
-
-  // AOD: 前缀的并列目的港（中段，如 "AOD:SAP/XPL ...20cartons" / "AOD:UIO &GYE"）：2+ 港共用后续货物数据
-  const aodRe = /AOD\s*[:：]\s*((?:[A-Z]{3})\s*[\/&]\s*[A-Z]{3}(?:\s*[\/&]\s*[A-Z]{3})*)/i;
-  const aodM = t.match(aodRe);
-  if (aodM) {
-    const codes = aodM[1].split(/[\/&\s]+/).filter(x => /^[A-Z]{3}$/i.test(x)).map(x => x.toUpperCase())
-      .filter(c => !DEPOT_CODES.includes(c) && !NOISE_DEST.has(c));
-    const rest = t.slice(aodM.index + aodM[0].length).trim();
+    const rest = t.slice(groupMatch.index + groupMatch[0].length).trim();
     if (codes.length >= 2 && rest) {
       const p = parseText(rest);
       if (p.weight || p.volume || p.pieces) {
@@ -1502,15 +1535,18 @@ function findSimilar(inq, days) {
 }
 
 // ---------- 视图切换 ----------
+// 顶栏 tab 与 view 的排他激活只维护一处，避免三处各写一遍 remove/add
+function switchTab(view) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
+}
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-    tab.classList.add('active');
-    $('view-' + tab.dataset.view).classList.add('active');
-    if (tab.dataset.view === 'list') renderList();
-    if (tab.dataset.view === 'rates') { renderRateList(); renderAdjList(); renderTransferList(); }
-    if (tab.dataset.view === 'data') renderStats();  });
+    const view = tab.dataset.view;
+    switchTab(view);
+    if (view === 'list') renderList();
+    if (view === 'rates') { renderRateList(); renderAdjList(); renderTransferList(); }
+    if (view === 'data') renderStats();  });
 });
 
 // ---------- 快速录入：解析 ----------
@@ -1552,7 +1588,7 @@ $('btnParse').addEventListener('click', () => {
     card.innerHTML = `
       <div class="card-title">识别出 <b style="color:var(--primary);margin:0 4px">${list.length}</b> 票询价（核对一下，不对的直接改）</div>
       <div style="overflow-x:auto">
-      <table style="table-layout:fixed">
+      <table class="multi-grid" style="table-layout:fixed">
         <colgroup>
           <col style="width:12%"><col style="width:8%"><col style="width:11%">
           <col style="width:11%"><col style="width:14%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:11%">
@@ -1565,25 +1601,48 @@ $('btnParse').addEventListener('click', () => {
             const rt = lookupRateFor(p.dest, p.weight, p.volume);
             const ot = lookupOuterFor(p.dest, p.weight, p.volume);
             return `<tr>
-            <td><input value="${p.dest}" data-i="${i}" data-k="dest" style="padding:6px 8px"></td>
-            <td><input value="${p.pieces}" data-i="${i}" data-k="pieces" style="padding:6px 8px"></td>
-            <td><input value="${p.weight}" data-i="${i}" data-k="weight" style="padding:6px 8px"></td>
-            <td><input value="${p.volume}" data-i="${i}" data-k="volume" style="padding:6px 8px"></td>
-            <td><input value="${p.dims}" data-i="${i}" data-k="dims" style="padding:6px 8px"></td>
-            <td><input value="" data-i="${i}" data-k="customer" style="padding:6px 8px" placeholder="可选"></td>
-            <td><input value="${esc(p.remark || '')}" data-i="${i}" data-k="remark" style="padding:6px 8px" placeholder="可选"></td>
-            <td style="font-size:12px;vertical-align:middle">${rt?`<span style="color:var(--green);font-weight:700">${rt.airline} ¥${fmtNum(rt.final,2)}</span>`:'<span style="color:var(--text-3)">—</span>'}</td>
-            <td style="font-size:12px;color:var(--text-2);vertical-align:middle">${ot?`<span style="color:var(--accent);font-weight:600">${ot.supplier||'外配'} ¥${fmtNum(ot.price,2)}</span>`:'<span style="color:var(--text-3)">—</span>'}</td>
+            <td data-label="目的港"><input value="${p.dest}" data-i="${i}" data-k="dest" class="grid-in"></td>
+            <td data-label="件数"><input value="${p.pieces}" data-i="${i}" data-k="pieces" class="grid-in"></td>
+            <td data-label="毛重kg"><input value="${p.weight}" data-i="${i}" data-k="weight" class="grid-in"></td>
+            <td data-label="体积CBM"><input value="${p.volume}" data-i="${i}" data-k="volume" class="grid-in"></td>
+            <td data-label="尺寸"><input value="${p.dims}" data-i="${i}" data-k="dims" class="grid-in"></td>
+            <td data-label="客户"><input value="" data-i="${i}" data-k="customer" class="grid-in" placeholder="可选"></td>
+            <td data-label="备注"><input value="${esc(p.remark || '')}" data-i="${i}" data-k="remark" class="grid-in" placeholder="可选"></td>
+            <td class="rate-ref-cell" data-label="表价参考" data-i="${i}" style="font-size:12px;vertical-align:middle;cursor:pointer" title="点击查看这几条表价的完整参考">${rt?`<span style="color:var(--green);font-weight:700">${rt.airline} ¥${fmtNum(rt.final,2)}</span><div style="font-size:11px;color:var(--primary);margin-top:2px">查看 →</div>`:'<span style="color:var(--text-3)">—</span>'}</td>
+            <td data-label="外配参考" style="font-size:12px;color:var(--text-2);vertical-align:middle">${ot?`<span style="color:var(--accent);font-weight:600">${ot.supplier||'外配'} ¥${fmtNum(ot.price,2)}</span>`:'<span style="color:var(--text-3)">—</span>'}</td>
           </tr>`;
           }).join('')}
         </tbody>
       </table>
       </div>
+      <div id="multiRateRef" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)"></div>
       <div class="btn-row">
         <button class="btn btn-accent" id="btnSaveMulti">全部保存（${list.length}票）</button>
       </div>
     `;
     $('view-quick').appendChild(card);
+
+    // 点某一行「表价参考」→ 在卡片下方展开这票的完整匹配（同一渲染引擎，含所有航司/档位/备注）
+    card.querySelectorAll('.rate-ref-cell').forEach(td => {
+      td.addEventListener('click', () => {
+        const tr = td.closest('tr');
+        const val = k => { const el = tr.querySelector('[data-k="' + k + '"]'); return el ? el.value : ''; };
+        const dest = val('dest').trim().toUpperCase();
+        if (!dest) { toast('这票目的港为空，先填目的港'); return; }
+        const w = val('weight'), v = val('volume');
+        const r = renderRateMatch(dest, w, v);
+        const c = calc(w, v);
+        const panel = $('multiRateRef');
+        panel.style.display = 'block';
+        panel.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
+            <div style="font-weight:600;font-size:13.5px">第 ${Number(td.dataset.i) + 1} 票 · ${esc(dest)} · 计费重 ${fmtNum(c.chargeW,1)}kg<span style="font-weight:400;color:var(--text-3);margin-left:6px">${r.count ? '共 ' + r.count + ' 条表价' : '没有命中表价'}</span></div>
+            <button class="btn btn-ghost btn-sm" id="multiRateRefClose">收起</button>
+          </div>
+          <div>${r.html}</div>`;
+        $('multiRateRefClose').addEventListener('click', () => { panel.style.display = 'none'; panel.innerHTML = ''; });
+        if (typeof panel.scrollIntoView === 'function') panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    });
 
     $('btnSaveMulti').addEventListener('click', () => {
       const btn = $('btnSaveMulti');
@@ -1884,7 +1943,15 @@ function pickWeightPrice(row, dUsed, wKey) {
   if (row.densityPrices && row.densityPrices.flat && row.densityPrices.flat[wKey] !== undefined) return row.densityPrices.flat[wKey];
   return undefined;
 }
+// 重量档顺序（全局唯一来源）：含 45KG 全档 / 不含 45KG 的图片表常见四档
 const WEIGHT_ORDER = ['w45', 'w100', 'w300', 'w500', 'w1000'];
+const WEIGHT_ORDER_NO45 = ['w100', 'w300', 'w500', 'w1000'];
+// 同一个价铺满所有重量档（平散货等）
+function fillWeightMap(val, keys) {
+  const o = {};
+  (keys || WEIGHT_ORDER).forEach(k => { o[k] = val; });
+  return o;
+}
 
 // 纯函数：查某票（目的港+毛重+体积）在未过期表价里的最低价（含 LH 联程转运），供单票/多票共用
 // ===== 统一匹配引擎：collectMatches =====
@@ -2087,7 +2154,7 @@ function collectMatches(dest, weight, volume) {
         const allDp = r.densityPrices && Object.keys(r.densityPrices).length ? Object.values(r.densityPrices)
           : (r.prices ? [r.prices] : []);
         const hasWeightTier = allDp.some(dp => {
-          const vals = ['w45','w100','w300','w500','w1000'].map(k => dp[k]).filter(v => v !== undefined);
+          const vals = WEIGHT_ORDER.map(k => dp[k]).filter(v => v !== undefined);
           return vals.length > 0 && new Set(vals).size > 1;
         });
         let routing = '';
@@ -2297,33 +2364,16 @@ function flushRateMatch() {
   updateRateMatch();
 }
 
-function updateRateMatch() {
-  const dest = $('fDest').value.trim().toUpperCase();
-  const card = $('rateMatchCard');
-  if (!dest) { card.style.display = 'none'; return; }
-  const { matches, missing, mutedHits, calc: c, wk, sheets } = collectMatches(dest, $('fWeight').value, $('fVolume').value);
-  const qd = normalizeDest(dest);
+// 计算某票（目的港+毛重+体积）的表价参考 HTML：单票卡片与多票表格里的行共用同一套渲染
+function renderRateMatch(destIn, weightVal, volumeVal) {
+  const dest = String(destIn || '').trim().toUpperCase();
+  if (!dest) return { html: '', count: 0, best: null, dest: '' };
+  const { matches, missing, mutedHits, calc: c, wk, sheets } = collectMatches(dest, weightVal, volumeVal);
   const densityRatio = c.weight > 0 && c.volume > 0 ? c.weight / c.volume : 0;
   const dk = matchDensityKey(densityRatio);
 
-  // 存最低价供保存时用
-  if (matches.length) {
-    const best = matches[0];
-    window.__currentRatePrice = best.final;
-    window.__currentRateAirline = best.airline;
-    window.__currentRateTransit = best.transit || null;
-    window.__currentRateDensity = best.density || null;
-  } else {
-    window.__currentRatePrice = null;
-    window.__currentRateAirline = null;
-    window.__currentRateTransit = null;
-    window.__currentRateDensity = null;
-  }
-  card.style.display = (matches.length || missing.length || mutedHits.length) ? 'block' : 'none';
-  const box = $('rateMatchList');
   if (!matches.length && !missing.length && !mutedHits.length) {
-    // 完全没匹配到：显示卡片（含诊断）
-    card.style.display = 'block';
+    // 完全没匹配到：给出诊断信息（库里有哪些港、该港在库明细）
     const allDests = sheets.flatMap(s => s.rows ? s.rows.map(r => r.dest) : []);
     let dbg = `<div class="empty">表价库里没有 ${esc(dest)} 的当前价格</div>`;
     dbg += `<div style="margin-top:8px;padding:8px;background:var(--bg);border-radius:4px;font-size:12px;color:var(--text-3)">`;
@@ -2339,10 +2389,8 @@ function updateRateMatch() {
       dbg += `<br><b>${esc(dest)} 没有任何表价行入库</b>（可能被灰色过滤掉，或表里没有）`;
     }
     dbg += `</div>`;
-    box.innerHTML = dbg;
-    return;
+    return { html: dbg, count: 0, best: null, dest };
   }
-  $('rateMatchCount').textContent = matches.length + ' 条';
   let html = matches.map(m => {
     const chl = channelLabel(m.airline, m.transit);
     const smallAdj = m.smallAdj || 0;
@@ -2445,7 +2493,23 @@ function updateRateMatch() {
     }).join('');
     html += '</div>';
   }
-  box.innerHTML = html;
+  return { html, count: matches.length, best: matches[0] || null, dest };
+}
+
+// 单票卡片：渲染 + 记录最低价（保存询价时写入表价栏）
+function updateRateMatch() {
+  const dest = $('fDest').value.trim().toUpperCase();
+  const card = $('rateMatchCard');
+  if (!dest) { card.style.display = 'none'; return; }
+  const r = renderRateMatch(dest, $('fWeight').value, $('fVolume').value);
+  const best = r.best;
+  window.__currentRatePrice = best ? best.final : null;
+  window.__currentRateAirline = best ? best.airline : null;
+  window.__currentRateTransit = best ? (best.transit || null) : null;
+  window.__currentRateDensity = best ? (best.density || null) : null;
+  card.style.display = 'block';
+  $('rateMatchCount').textContent = r.count + ' 条';
+  $('rateMatchList').innerHTML = r.html;
 }
 
 // 外配参考：从历史报价记录里找同目的港、同重量档、已有外配成本价的记录，供参考/套用
@@ -2507,10 +2571,7 @@ $('btnToCost').addEventListener('click', () => {
   }
   ccRefresh();
   // 切到成本计算tab
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  document.querySelector('.tab[data-view="cost"]').classList.add('active');
-  $('view-cost').classList.add('active');
+  switchTab('cost');
 });
 
 $('btnSave').addEventListener('click', () => {
@@ -2825,10 +2886,7 @@ function openDetail(id) {
     }
     ccRefresh();
     closeModal();
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-    document.querySelector('.tab[data-view="cost"]').classList.add('active');
-    $('view-cost').classList.add('active');
+    switchTab('cost');
   });
 
   $('btnDelInq').addEventListener('click', () => {
@@ -2845,6 +2903,15 @@ function openDetail(id) {
 function closeModal() { $('modalMask').classList.remove('show'); }
 $('modalClose').addEventListener('click', closeModal);
 $('modalMask').addEventListener('click', (e) => { if (e.target === $('modalMask')) closeModal(); });
+
+// ESC 关闭弹窗：详情弹窗优先，其次限时调价弹窗；没有弹窗时不影响输入框
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const mm = $('modalMask');
+  if (mm && mm.classList.contains('show')) { closeModal(); return; }
+  const am = $('adjModalMask');
+  if (am && am.classList.contains('show')) am.classList.remove('show');
+});
 
 // ---------- 数据管理 ----------
 $('btnExport').addEventListener('click', () => {
@@ -2877,16 +2944,15 @@ $('btnExportCSV').addEventListener('click', () => {
   downloadBlob(new Blob(['\ufeff'+inqCsv], {type:'text/csv;charset=utf-8;'}), `报价记录_${today}.csv`);
 
   // 2) 表价（长表：航司/生效日/目的港/重量档/价格，含比重档）
-  const WEIGHT_KEYS = ['w45','w100','w300','w500','w1000'];
   const rateRows = [];
   loadRates().forEach(s => {
     const exp = s.expired ? '已过期' : (s.expiry ? '至'+s.expiry : '未设到期');
     (s.rows||[]).forEach(r => {
       const base = { airline:s.airline, date:s.date, expiry:exp, dest:(r.dest||'').trim() };
-      WEIGHT_KEYS.forEach(k => { if (r.prices && r.prices[k]!=null) rateRows.push([...Object.values(base), WEIGHT_LABEL[k], r.prices[k], '', ''].map(csvEsc).join(',')); });
+      WEIGHT_ORDER.forEach(k => { if (r.prices && r.prices[k]!=null) rateRows.push([...Object.values(base), WEIGHT_LABEL[k], r.prices[k], '', ''].map(csvEsc).join(',')); });
       if (r.densityPrices) Object.keys(r.densityPrices).forEach(dk => {
         const dl = DENSITY_LABEL[dk] || dk;
-        WEIGHT_KEYS.forEach(k => { const v = r.densityPrices[dk][k]; if (v!=null) rateRows.push([...Object.values(base), WEIGHT_LABEL[k], v, '比重', dl].map(csvEsc).join(',')); });
+        WEIGHT_ORDER.forEach(k => { const v = r.densityPrices[dk][k]; if (v!=null) rateRows.push([...Object.values(base), WEIGHT_LABEL[k], v, '比重', dl].map(csvEsc).join(',')); });
       });
     });
   });
@@ -4202,7 +4268,7 @@ async function parseRateSheetToRowsEX(worksheet, transit) {
   // 表头检测 + 列映射（独立函数，便于新增版式）
   const { headerIdx, col, headers } = detectExcelHeader(grid, cellText);
 
-  const weightCols = ['w45','w100','w300','w500','w1000'].filter(k => col[k] !== undefined);
+  const weightCols = WEIGHT_ORDER.filter(k => col[k] !== undefined);
   const merged = {};
   let lastDestKey = null; // 比重行挂到上一个目的港
 
@@ -4481,6 +4547,18 @@ if ($('btnOpenTransfer')) $('btnOpenTransfer').addEventListener('click', () => s
 $('excelFile').addEventListener('change', async (e) => {
   const f = e.target.files[0];
   if (!f) return;
+  await parseExcelFile(f);
+  e.target.value = '';
+});
+
+// 解析 Excel 表价：点「选择 Excel 文件」和把文件拖进卡片，走的是同一条链路
+async function parseExcelFile(f) {
+  if (/\.xls$/i.test(f.name || '')) { toast('旧版 .xls 读不了，请在 Excel 里另存为 .xlsx 再导入'); return; }
+  // 拖拽进入时可能还没点过「导入表价」，ExcelJS 未加载，这里兜底懒加载
+  if (!window.ExcelJS) {
+    toast('正在加载 Excel 组件...');
+    try { await ensureExcelJS(); } catch (e) { toast(e.message); return; }
+  }
   try {
     const buf = await f.arrayBuffer();
     const workbook = new ExcelJS.Workbook();
@@ -4520,15 +4598,34 @@ $('excelFile').addEventListener('change', async (e) => {
   } catch(err) {
     toast('解析失败：' + err.message);
   }
-  e.target.value = '';
-});
+}
+
+// 拖拽上传：把 .xlsx/.xls 拖到「导入表价」卡片即解析（dragenter 计数避免子元素抖动）
+(function bindRateDrop() {
+  const card = $('rateImportCard');
+  if (!card) return;
+  let depth = 0;
+  const hasFiles = e => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+  card.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); depth++; card.classList.add('drop-hover'); });
+  card.addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  card.addEventListener('dragleave', e => { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) card.classList.remove('drop-hover'); });
+  card.addEventListener('drop', async e => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    depth = 0;
+    card.classList.remove('drop-hover');
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!f) return;
+    if (!/\.(xlsx|xls)$/i.test(f.name)) { toast('只支持 .xlsx / .xls 表价文件'); return; }
+    await parseExcelFile(f);
+  });
+})();
 
 function showRatePreview(rows) {
   const hasStd = rows.some(r => r.prices && Object.keys(r.prices).length);
-  const weightKeys = ['w45','w100','w300','w500','w1000'].filter(k => rows.some(r => r.prices && r.prices[k] !== undefined));
-  const weightLabels = { w45:'45KG', w100:'100KG', w300:'300KG', w500:'500KG', w1000:'1000KG' };
+  const weightKeys = WEIGHT_ORDER.filter(k => rows.some(r => r.prices && r.prices[k] !== undefined));
   let html = '<thead><tr><th>中转点</th><th>目的港</th>';
-  if (hasStd && weightKeys.length) weightKeys.forEach(k => html += `<th>${weightLabels[k]}</th>`);
+  if (hasStd && weightKeys.length) weightKeys.forEach(k => html += `<th>${WEIGHT_LABEL[k]}</th>`);
   else if (!hasStd) html += '<th>主价</th>';
   html += '<th>备注</th></tr></thead><tbody>';
   rows.slice(0, 200).forEach(r => {
@@ -5140,9 +5237,8 @@ function runQuickSearch() {
   const dict = airportCnAll();
   const sheets = loadRates();
   const box = $('quickResult');
-  const ORDER = ['w45','w100','w300','w500','w1000'];
   const rowPrices = (obj, label, adj) => {
-    const keys = ORDER.filter(k => obj && obj[k] !== undefined);
+    const keys = WEIGHT_ORDER.filter(k => obj && obj[k] !== undefined);
     if (!keys.length) return '';
     let s = '<div style="margin-top:4px;font-size:13px"><span style="color:var(--text-3);font-weight:600;margin-right:6px">' + label + '</span>';
     keys.forEach(k => { const v = obj[k] + (k === 'w45' ? 0 : adj); s += '<span style="margin-right:8px">' + WEIGHT_LABEL[k] + ': ¥' + v + '</span>'; });
@@ -5284,7 +5380,7 @@ function parseDLBareRate(text, rawText, ctx) {
   const { tiers: dTiers, palCut: dPal } = parseHeavyTiers(text);
   const heavyDefs = dTiers.length ? dTiers : [{ key: '1:300+', min: 300, scut: 6 }];
   const densityDef = buildDensityDef([...heavyDefs.map(d => ({ key: d.key, min: d.min })), { key: 'flat', flat: true }]);
-  const wAll = ['w45','w100','w300','w500','w1000'];
+  const wAll = WEIGHT_ORDER;
   const add45NA = (text.match(/在平散的基础上\+4\/\+45级\+(\d+)/)||[])[1] || 10;
   const add45SA = (text.match(/其他南美点[\s\S]*?\+45级\+(\d+)/)||[])[1] || 15;
   const baseG = {
@@ -5361,7 +5457,7 @@ function parseAAHnlRate(text, rawText, ctx) {
   const hPalKeys = Object.keys(hPal);
   if (hPalKeys.length) remark += `/${hPalKeys.map(k => `托-${hPal[k]}`).join('/')}`;
   if (!/GW\s*[≥>]/.test(text)) remark += '；GW≥200kg可适用1:300比重价；GW≥300kg可适用所有比重价';
-  const wAll = ['w45', 'w100', 'w300', 'w500', 'w1000'];
+  const wAll = WEIGHT_ORDER;
   const toDP = (d) => { const o = {}; wAll.forEach(w => o[w] = d); return o; };
   const rows = destList.map(c => {
     const base = ports[c];
@@ -5425,8 +5521,7 @@ function parseOcrSimpleRate(text, rawText, ctx) {
   if (!/\b[A-Z]{3}\s+\d+(?:\.\d+)?\b/.test(text)) return null;
   if (/裸运费|美国本土点|平散|托盘|散货|重托|重散|泡托|泡散|1:\d+\s*\/\s*\d+/.test(text)) return null;
   if (ctx.isUnified) return null;
-  const wAll = ['w45','w100','w300','w500','w1000'];
-  const toDP = (v) => { const o = {}; wAll.forEach(w => o[w] = v); return o; };
+  const toDP = (v) => fillWeightMap(v);
   const portRe = /\b([A-Z]{3})\s+(\d+(?:\.\d+)?)/g;
   const rows = [], seen = {};
   let pm;
@@ -5480,7 +5575,7 @@ function parseOcrDensityRate(text, rawText, ctx) {
     }
     if (prices.length < 2) return;
     const dp = {};
-    const wMap = ['w100','w300','w500','w1000'];
+    const wMap = WEIGHT_ORDER_NO45;
     prices.forEach((p, i) => { if (wMap[i]) dp[wMap[i]] = p; });
     // 只按表上出现过的重量档建价：图片表通常只有 100/300/500/1000，不补 45KG 档（45KG 票取价时回落到 100KG 档）
     if (ocr45Val != null) dp.w45 = ocr45Val;
@@ -5515,14 +5610,13 @@ function parseJlPalLooseRate(text, rawText, ctx) {
   if (!/托盘\s*\d+(?:\.\d+)?/.test(text)) return null;
   if (/美国本土点|裸运费|平散货|泡散|重散|重托|泡托/.test(text)) return null;
   if (ctx.isUnified) return null;
-  const wKeys = ['w100','w300','w500','w1000'];
+  const wKeys = WEIGHT_ORDER_NO45;
   const looseM = text.match(/(^|\s)散\s*(\d+(?:\.\d+)?)/);
   const palM = text.match(/托盘\s*(\d+(?:\.\d+)?)/);
   const truckM = text.match(/卡车\s*\+?\s*(\d+(?:\.\d+)?)/);
   if (!looseM || !palM) return null;
   const looseV = +looseM[2], palV = +palM[1];
-  const dp = {};
-  wKeys.forEach(w => dp[w] = looseV);
+  const dp = fillWeightMap(looseV, wKeys);
   const densityDef = buildDensityDef([{key:'flat',flat:true}]);
   const densityPrices = { flat: dp };
   const palDiff = palV - looseV;
@@ -5834,7 +5928,6 @@ function parseUnifiedMain(text, rawText, ctx) {
   }
   // 散货重量档 + 比重档 报价（如 SIN）：+45 19 +100 17 +1000 16 1:200 15 ...
   if (!ratioDriven && /[+\+](\d+)/.test(text)) {
-    const wKeys3 = ['w45', 'w100', 'w300', 'w500', 'w1000'];
     // 只按表价写出的重量档建价（+45/+100/+1000），没写的档位不补；表里连重量档都没有就用 w100 承载
     const toDP3 = (d) => { const out = {}; const wk = Object.keys(prices).length ? Object.keys(prices) : ['w100']; Object.keys(d).forEach(k => { out[k] = {}; wk.forEach(w => out[k][w] = d[k]); }); return out; };
     const wkOf = (w) => w <= 45 ? 'w45' : w <= 100 ? 'w100' : w <= 300 ? 'w300' : w <= 500 ? 'w500' : 'w1000';
@@ -6174,6 +6267,12 @@ function openRateDetail(id) {
   }
   $('modalTitle').textContent = `${s.airline} 表价 ${s.date}${adj!==0?`（限时调价 ${adj>0?'+':''}${adj} 已叠加）`:''}`;
   let html = '';
+  // 原图/截图：航司发的表常有附加费备注，存一张原图方便核对（压缩后存本地，不占太多空间）
+  html += `<div class="btn-row" style="margin-bottom:12px">
+      <button class="btn btn-ghost btn-sm" id="btnSheetImage">${s.image ? '更换原图/截图' : '上传原图/截图'}</button>
+      ${s.image ? '<button class="btn btn-ghost btn-sm" id="btnSheetImageDel">删除图片</button>' : ''}
+      <input type="file" id="sheetImageFile" accept="image/*" style="display:none">
+    </div>`;
   if (adj !== 0) {
     html += `<div style="background:var(--accent-soft);color:var(--accent);padding:10px 14px;border-radius:6px;margin-bottom:12px;font-size:13px">
       限时调价已生效：<b>${adj>0?'+':''}${adj} 元/kg</b>
@@ -6242,13 +6341,12 @@ function openRateDetail(id) {
       html += '</tbody></table></div>';
     } else {
       // 普通表（LH/AA）：标准重量档 + 各比重档；flat 视为"平散货"主档（不重复显示）
-      const weightKeys = ['w45','w100','w300','w500','w1000'].filter(k =>
+      const weightKeys = WEIGHT_ORDER.filter(k =>
         s.rows.some(r => (r.prices && r.prices[k] !== undefined) ||
           (r.densityPrices && Object.values(r.densityPrices).some(d => d[k] !== undefined)))
       );
-      const labels = { w45:'45KG', w100:'100KG', w300:'300KG', w500:'500KG', w1000:'1000KG' };
       html += `<div style="overflow-x:auto"><table style="table-layout:auto"><thead><tr><th>目的港</th><th>比重</th>`;
-      weightKeys.forEach(k => html += `<th>${labels[k]}</th>`);
+      weightKeys.forEach(k => html += `<th>${WEIGHT_LABEL[k]}</th>`);
       html += `</tr></thead><tbody>`;
       const cell = (v, k, dest, dk) => {
         if (v === undefined) return '<td>-</td>';
@@ -6294,6 +6392,64 @@ function openRateDetail(id) {
   }
   $('modalBody').innerHTML = html;
   $('modalMask').classList.add('show');
+  bindSheetImageControls(s, all, id);
+}
+
+// 图片压成 WebP（长边 maxSide、质量 quality），失败时退 JPEG；返回 {dataUrl, w, h}
+function compressImageToWebp(file, maxSide, quality) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('读取图片失败'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('图片格式不支持'));
+      img.onload = () => {
+        let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+        const scale = Math.min(1, maxSide / Math.max(w, h));
+        w = Math.max(1, Math.round(w * scale)); h = Math.max(1, Math.round(h * scale));
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        cv.getContext('2d').drawImage(img, 0, 0, w, h);
+        let dataUrl = cv.toDataURL('image/webp', quality);
+        if (!dataUrl.startsWith('data:image/webp')) dataUrl = cv.toDataURL('image/jpeg', quality);
+        resolve({ dataUrl, w, h });
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// 表价详情弹窗里的「上传/删除原图」按钮
+function bindSheetImageControls(sheet, allSheets, sheetId) {
+  const btn = $('btnSheetImage'), file = $('sheetImageFile'), del = $('btnSheetImageDel');
+  if (!btn || !file) return;
+  btn.addEventListener('click', () => file.click());
+  file.addEventListener('change', async () => {
+    const f = file.files && file.files[0];
+    if (!f) return;
+    if (!/^image\//.test(f.type)) { toast('请选图片文件'); return; }
+    btn.disabled = true;
+    try {
+      let r = await compressImageToWebp(f, 1600, 0.8);
+      if (r.dataUrl.length > 1200000) r = await compressImageToWebp(f, 1200, 0.65);
+      if (r.dataUrl.length > 1800000) throw new Error('图片压缩后仍偏大（>1.8MB），请先裁掉无关部分再传');
+      sheet.image = r.dataUrl;
+      saveRates(allSheets);
+      toast(`原图已保存（${r.w}×${r.h}，${(r.dataUrl.length / 1024).toFixed(0)}KB）`);
+      openRateDetail(sheetId);
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  if (del) del.addEventListener('click', () => {
+    sheet.image = '';
+    saveRates(allSheets);
+    toast('已删除原图');
+    openRateDetail(sheetId);
+  });
 }
 
 // ---------- 成本计算（完整货代版） ----------
@@ -6338,6 +6494,19 @@ function ccRefresh() {
   }
 }
 ['ccVolume','ccGW','ccRate'].forEach(id => $(id).addEventListener('input', ccRefresh));
+
+// 汇率记忆：改过的 USD/RMB 汇率存本地，下次打开沿用（清空则回退默认 6.8）
+const CC_RATE_KEY = 'af_cc_rate_v1';
+(function initCcRate() {
+  const saved = localStorage.getItem(CC_RATE_KEY);
+  const v = parseFloat(saved);
+  if (v > 0 && $('ccRate')) $('ccRate').value = saved;
+})();
+$('ccRate').addEventListener('input', () => {
+  const v = parseFloat($('ccRate').value);
+  if (v > 0) localStorage.setItem(CC_RATE_KEY, String(v));
+  else localStorage.removeItem(CC_RATE_KEY);
+});
 // 正算（RMB 成本）与反算（USD 目标售价）互斥：输入一个自动清空另一个
 $('ccRmb').addEventListener('input', () => {
   if ($('ccRmb').value) { $('ccTargetUsd').value = ''; $('ccTargetRmb').textContent = '-'; }
@@ -6410,9 +6579,7 @@ $('syncBackend').addEventListener('change', () => {
   updateSyncStatus();
 });
 
-// 历史命名保留：与 esc 同一实现，新代码统一用 esc()
-function _escHtml(s) { return esc(s); }
-
+// 同步状态文案（esc 转义用户名/云端地址，避免 HTML 注入）
 function updateSyncStatus() {
   const cfg = getSyncConfig();
   const mode = $('syncBackend').value || cfg.mode || 'default';
@@ -6425,8 +6592,8 @@ function updateSyncStatus() {
     ? '<span style="color:#F59E0B;font-weight:700">●</span> 未同步 · '
     : (window.__syncState === 'ok' ? '<span style="color:#10B981;font-weight:700">●</span> ' : '');
   $('syncStatus').innerHTML = cfg.username && cfg.password
-    ? dot + '已登录：<b>' + _escHtml(cfg.username) + '</b> · 云端：' + _escHtml(host)
-    : '未登录：当前纯本地存储 · 云端：' + _escHtml(host);
+    ? dot + '已登录：<b>' + esc(cfg.username) + '</b> · 云端：' + esc(host)
+    : '未登录：当前纯本地存储 · 云端：' + esc(host);
 }
 
 $('btnSaveSync').addEventListener('click', () => {
