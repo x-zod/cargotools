@@ -513,6 +513,13 @@
       padding-left: calc(16px + env(safe-area-inset-left));
       padding-right: calc(16px + env(safe-area-inset-right));
     }
+    /* 字号对齐竖屏：竖屏手机规则以宽度≤720 为界，横屏手机宽度普遍 780–930，原先会整块跳过，
+       于是标题 13↔14、tab 13.5↔13、按钮 12.5↔14、输入 13.5↔16 混在一起；这里补齐，避免两套字号并存 */
+    .tab { font-size: 13px; }
+    .card-title { font-size: 14px; }
+    td { font-size: 13px; }
+    .btn-row .btn { font-size: 14px; }
+    input, select, textarea { font-size: 16px !important; } /* 与竖屏一致，同时防 iOS 聚焦自动放大 */
   }
   /* 快速查询 & 已导入表价：标题与控件同行 */
   .quick-query-title, .rate-tabs-title {
