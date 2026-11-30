@@ -26,7 +26,7 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
-  html { overflow-y: scroll; }
+  html { overflow-y: scroll; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
     background: var(--bg);
@@ -1727,6 +1727,7 @@ $('btnClear').addEventListener('click', () => {
   const mc = $('multiCard');
   if (mc) mc.remove();
   lastMultiParsed = null;
+  window.__pendingOuter = null; // 防止上次外配参考价被带到下一条询价
 });
 
 // 字段变化时实时重算和查相似
@@ -6119,18 +6120,28 @@ const TEXT_RATE_PARSERS = [
   {
     key: 'uc_update',
     label: 'UC 手写版更新',
-    detect: t => /MIA|GRU|SCL|UC/i.test(t) && /枢纽|hubs|调整/i.test(t),
+    // 两类入口：①带“枢纽/hubs/调整”的 UC 更新；②“手写版/市价更新 + 生效日期 + 分档价”的手写版全文
+    detect: t => (/MIA|GRU|SCL|UC/i.test(t) && /枢纽|hubs|调整/i.test(t)) ||
+                 (/手写版|市价更新|市场更新/.test(t) &&
+                  /[0-9]{1,2}(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[0-9]{2}/i.test(t) &&
+                  /\+100|1:\s*(100|200|300|400|700|800|1000)/.test(t)),
     parse: t => parseUCTextUpdate(t),
   },
 ];
+// 非统配类型的自动分发入口：UC 更新仍走它自己的解析 + 二次确认，不会静默覆盖表价
+const RATE_TEXT_ACTIONS = {
+  uc_update: () => $('btnUCTextUpdate').click(),
+};
 $('btnParsePasted').addEventListener('click', () => {
   try {
     const text = $('pastedRate').value.trim();
     if (!text) { toast('请先粘贴表价文字'); return; }
-    // 策略路由：autoPick 到非统配 parser 时提示用户走对应按钮；命中统配或都不中走原流程
+    // 策略路由：UC 手写版自动转交对应处理入口；统配或未命中走原流程
     const picked = TEXT_RATE_PARSERS.find(p => { try { return p.detect(text); } catch(e){ return false; } });
     if (picked && picked.key !== 'unified') {
-      toast(`识别到「${picked.label}」类型，请点对应按钮（${picked.key === 'uc_update' ? 'UC手写版更新' : picked.label}）`);
+      const action = RATE_TEXT_ACTIONS[picked.key];
+      if (action) { action(); return; }
+      toast(`识别到「${picked.label}」类型，请点对应按钮（${picked.label}）`);
       return;
     }
     const res = parseUnifiedRateText(text);
@@ -6421,6 +6432,10 @@ function openRateDetail(id) {
   bindSheetImageControls(s, all, id);
 }
 
+// 单张表价原图的 Base64 字符上限：70 万字符 ≈ 512KB 二进制。
+// saveRates 会全量 POST 整张 rateSheets，收紧单图体积可避免多图同步把请求撑到数 MB。
+const SHEET_IMAGE_MAX_CHARS = 700000;
+
 // 图片压成 WebP（长边 maxSide、质量 quality），失败时退 JPEG；返回 {dataUrl, w, h}
 function compressImageToWebp(file, maxSide, quality) {
   return new Promise((resolve, reject) => {
@@ -6446,6 +6461,18 @@ function compressImageToWebp(file, maxSide, quality) {
   });
 }
 
+// 多档重压：优先保住文字清晰度，只有超预算才继续降长边/质量
+async function compressSheetImage(file) {
+  const steps = [[1600, 0.8], [1400, 0.72], [1280, 0.65], [1100, 0.55], [960, 0.5]];
+  let last = null;
+  for (const [side, q] of steps) {
+    last = await compressImageToWebp(file, side, q);
+    if (last.dataUrl.length <= SHEET_IMAGE_MAX_CHARS) return last;
+  }
+  const kb = Math.round(last.dataUrl.length * 0.75 / 1024);
+  throw new Error(`图片压缩后仍偏大（约 ${kb}KB，上限约 500KB），请先裁掉无关部分再传`);
+}
+
 // 表价详情弹窗里的「上传/删除原图」按钮
 function bindSheetImageControls(sheet, allSheets, sheetId) {
   const btn = $('btnSheetImage'), file = $('sheetImageFile'), del = $('btnSheetImageDel');
@@ -6457,17 +6484,16 @@ function bindSheetImageControls(sheet, allSheets, sheetId) {
     if (!/^image\//.test(f.type)) { toast('请选图片文件'); return; }
     btn.disabled = true;
     try {
-      let r = await compressImageToWebp(f, 1600, 0.8);
-      if (r.dataUrl.length > 1200000) r = await compressImageToWebp(f, 1200, 0.65);
-      if (r.dataUrl.length > 1800000) throw new Error('图片压缩后仍偏大（>1.8MB），请先裁掉无关部分再传');
+      const r = await compressSheetImage(f);
       sheet.image = r.dataUrl;
       saveRates(allSheets);
-      toast(`原图已保存（${r.w}×${r.h}，${(r.dataUrl.length / 1024).toFixed(0)}KB）`);
+      toast(`原图已保存（${r.w}×${r.h}，约 ${Math.round(r.dataUrl.length * 0.75 / 1024)}KB）`);
       openRateDetail(sheetId);
     } catch (e) {
       toast(e.message);
     } finally {
       btn.disabled = false;
+      file.value = '';
     }
   });
   if (del) del.addEventListener('click', () => {
