@@ -5135,9 +5135,9 @@ function renderAdjList() {
   box.innerHTML = active.map(a => `
     <div class="similar-item">
       <div class="similar-left">
-        <b>${a.airline}${a.transit ? '·' + a.transit : '（全航司）'}</b>
+        <b>${esc(a.airline)}${a.transit ? '·' + esc(a.transit) : '（全航司）'}</b>
         <span style="margin-left:8px">${a.delta>0?'+':''}${a.delta} 元/kg</span>
-        <div class="similar-meta">生效 ${a.date}${a.expiry ? ' 至 '+a.expiry : '（长期）'}${a.expiry===today?' · <span style="color:var(--accent)">今天到期</span>':''}</div>
+        <div class="similar-meta">生效 ${esc(a.date||'')}${a.expiry ? ' 至 '+esc(a.expiry) : '（长期）'}${a.expiry===today?' · <span style="color:var(--accent)">今天到期</span>':''}</div>
       </div>
       <button class="btn btn-ghost btn-sm" data-id="${a.id}" style="color:var(--red)">删</button>
     </div>
@@ -5250,10 +5250,6 @@ function saveAirportCnCustom(patch) {
   const cur = loadAirportCnCustom();
   Object.keys(patch).forEach(k => { const c = String(k).toUpperCase(); if (patch[k]) cur[c] = String(patch[k]); });
   try { localStorage.setItem(AIRPORT_CN_CUSTOM_KEY, JSON.stringify(cur)); } catch (e) {}
-}
-function airportCnInfo(code) {
-  const c = String(code || '').toUpperCase();
-  return AIRPORT_CN[c] || loadAirportCnCustom()[c] || '';
 }
 function airportCnAll() { return Object.assign({}, AIRPORT_CN, loadAirportCnCustom()); }
 
@@ -6556,8 +6552,10 @@ const CC_RATE_KEY = 'af_cc_rate_v1';
 })();
 $('ccRate').addEventListener('input', () => {
   const v = parseFloat($('ccRate').value);
-  if (v > 0) localStorage.setItem(CC_RATE_KEY, String(v));
-  else localStorage.removeItem(CC_RATE_KEY);
+  try {
+    if (v > 0) localStorage.setItem(CC_RATE_KEY, String(v));
+    else localStorage.removeItem(CC_RATE_KEY);
+  } catch (e) {}
 });
 // 正算（RMB 成本）与反算（USD 目标售价）互斥：输入一个自动清空另一个
 $('ccRmb').addEventListener('input', () => {
@@ -6627,7 +6625,8 @@ $('syncBackend').addEventListener('change', () => {
   const cfg = getSyncConfig();
   cfg.mode = $('syncBackend').value;
   if (cfg.mode !== 'custom') cfg.workerUrl = DEFAULT_WORKER_URL;
-  localStorage.setItem(SYNC_KEY, JSON.stringify(cfg));
+  try { localStorage.setItem(SYNC_KEY, JSON.stringify(cfg)); }
+  catch (e) { toast('本地存储不可用，本次设置刷新后不会保留'); }
   updateSyncStatus();
 });
 
@@ -6659,7 +6658,8 @@ $('btnSaveSync').addEventListener('click', () => {
   cfg.workerUrl = (mode === 'custom' && url) ? url : DEFAULT_WORKER_URL;
   cfg.username = uname;
   cfg.password = pwd;
-  localStorage.setItem(SYNC_KEY, JSON.stringify(cfg));
+  try { localStorage.setItem(SYNC_KEY, JSON.stringify(cfg)); }
+  catch (e) { toast('本地存储不可用，账号刷新后不会保留'); }
   updateSyncStatus();
   toast('登录成功，数据开始同步');
 });
