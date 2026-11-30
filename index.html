@@ -515,11 +515,30 @@
     }
     /* 字号对齐竖屏：竖屏手机规则以宽度≤720 为界，横屏手机宽度普遍 780–930，原先会整块跳过，
        于是标题 13↔14、tab 13.5↔13、按钮 12.5↔14、输入 13.5↔16 混在一起；这里补齐，避免两套字号并存 */
+    .brand { font-size: 14px; }
     .tab { font-size: 13px; }
     .card-title { font-size: 14px; }
     td { font-size: 13px; }
+    .qty-line { font-size: 13px; }
+    .similar-price { font-size: 17px; }
     .btn-row .btn { font-size: 14px; }
-    input, select, textarea { font-size: 16px !important; } /* 与竖屏一致，同时防 iOS 聚焦自动放大 */
+    /* 表单字号 16：与竖屏一致，同时防 iOS 聚焦自动放大 */
+    input, select, textarea { font-size: 16px !important; }
+    /* 但后台同步、保留策略、货量行、价目行这些原本 12–13 号的紧凑控件要在横屏保持原字号，
+       否则会被统一拉到 16，和旁边的 12 号说明文字形成一大一小 */
+    #syncBackend, #syncWorkerUrl, #syncUsername, #syncPassword, #retentionYears { font-size: 12px !important; }
+    .qty-line input { font-size: 12.5px !important; }
+    .price-input, .dim-row input { font-size: 13px !important; }
+    /* 日期框：补竖屏那套归一化。iOS/Android 原生日期控件自带最小高度与系统字号，
+       横屏规则不覆盖时会比同一行两个输入框更高、字更大 */
+    input[type=date] {
+      -webkit-appearance: none; appearance: none;
+      min-height: 0; height: 41px; line-height: 1.2;
+      padding: 8px 11px; box-sizing: border-box; min-width: 0;
+    }
+    /* 货量编辑行的日期框是紧凑尺寸，不跟随上面的 41px */
+    .qty-line input[type=date] { height: 26px; padding: 4px 6px; }
+    .rate-meta-row .field input { height: 38px; }
   }
   /* 快速查询 & 已导入表价：标题与控件同行 */
   .quick-query-title, .rate-tabs-title {
