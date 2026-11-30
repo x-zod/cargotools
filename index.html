@@ -1791,6 +1791,11 @@ function priceFromRow(row, wk, effDk, weight) {
   const ORDER = ['w1000','w500','w300','w100','w45'];
   const idx = ORDER.indexOf(wk);
   let base, densityUsed = null, effectiveWk = wk, srcLabel = null;
+  // 「单票1T以内 散货52」：平散档在 1T（含）以内取一口价，超出 1T 回落到表价
+  if (row && row.flatT1 && effDk === 'flat' && weight !== undefined && !isNaN(+weight) && +weight <= row.flatT1.kg
+      && row.densityPrices && row.densityPrices.flat) {
+    return { base: row.flatT1.price, weightKey: wk, density: 'flat', srcLabel: null };
+  }
   const hasDensity = row.densityPrices && Object.keys(row.densityPrices).length > 0;
   // ① 当前比重档 + 当前重量档
   if (hasDensity && row.densityPrices[effDk] && row.densityPrices[effDk][wk] !== undefined) {
@@ -1855,8 +1860,18 @@ function priceFromRow(row, wk, effDk, weight) {
 // 统配文字版小货减价规则（row.smallRule 由 parseUnifiedRateText 生成）：小货在表价基础上 -cut；大货不减（表价=原文数字）
 // mode='and'（原文"500KG并且体积3方之内"：两个条件同时满足才算小货）；默认 'or'（"500KG或3CBM以下"：任一满足）
 function applySmallRule(smallRule, weight, volume) {
-  if (!smallRule || !smallRule.cut) return 0;
+  if (!smallRule) return 0;
   const w = Number(weight) || 0, v = Number(volume) || 0;
+  // 多档小货（如「500KG等级 -2/K，300KG等级及以下 -4/K」）：rules 按 kg 升序，命中第一个 w ≤ kg 的档
+  const rules = Array.isArray(smallRule.rules) && smallRule.rules.length ? smallRule.rules : null;
+  if (rules) {
+    for (const r of rules) {
+      const cbmOk = !smallRule.cbm || smallRule.mode !== 'and' || v <= smallRule.cbm;
+      if (w <= r.kg && cbmOk) return -r.cut;
+    }
+    return 0;
+  }
+  if (!smallRule.cut) return 0;
   const hit = smallRule.mode === 'and'
     ? (w <= smallRule.kg && smallRule.cbm && v <= smallRule.cbm)
     : (w <= smallRule.kg || (smallRule.cbm && v <= smallRule.cbm));
@@ -1932,7 +1947,9 @@ function collectMatches(dest, weight, volume) {
       if (base !== undefined) {
         directHit = true;
         const ruleAdj = applyDensityRule(s.densityRule, c.weight, densityRatio);
-        const smallAdj = applySmallRule(r.smallRule, c.weight, c.volume);
+        // 命中「单票1T以内 散货52」一口价时不再叠加小货减价（52 即最终价）
+        const t1Hit = (densityUsed === 'flat' && r.flatT1 && c.weight > 0 && c.weight <= r.flatT1.kg);
+        const smallAdj = t1Hit ? 0 : applySmallRule(r.smallRule, c.weight, c.volume);
         let final = base + adj + ruleAdj + smallAdj;
         let tierCut = 0;
         {
@@ -1992,19 +2009,24 @@ function collectMatches(dest, weight, volume) {
         }
         if (r.service && r.variants && Object.keys(r.variants).length) {
           const candDk = densityUsed || effDk || 'flat';
-          const segBulkPrice = (dp) => {
+          const segBulkPrice = (dp, t1) => {
             if (!dp) return undefined;
+            if (candDk === 'flat' && t1) {
+              if (c.weight > 0 && c.weight <= t1.kg) return t1.price;
+              if (dp['flat'] && dp['flat']['w1000'] !== undefined) return dp['flat']['w1000'];
+            }
             if (dp[candDk] && dp[candDk][effectiveWk] !== undefined) return dp[candDk][effectiveWk];
             if (dp.flat && dp.flat[effectiveWk] !== undefined) return dp.flat[effectiveWk];
             return undefined;
           };
           const cand = [];
-          const mainP = segBulkPrice(r.densityPrices);
-          if (mainP !== undefined) cand.push({ label: r.service, price: mainP });
+          const t1Win = (t1) => !!(candDk === 'flat' && t1 && c.weight > 0 && c.weight <= t1.kg);
+          const mainP = segBulkPrice(r.densityPrices, r.flatT1);
+          if (mainP !== undefined) cand.push({ label: r.service, price: mainP, t1: t1Win(r.flatT1) });
           Object.keys(r.variants).forEach(lb => {
             if (!/散货$/.test(lb)) return;
-            const vp = segBulkPrice(r.variants[lb].densityPrices);
-            if (vp !== undefined) cand.push({ label: lb, price: vp });
+            const vp = segBulkPrice(r.variants[lb].densityPrices, r.variants[lb].flatT1);
+            if (vp !== undefined) cand.push({ label: lb, price: vp, t1: t1Win(r.variants[lb].flatT1) });
           });
           if (cand.length > 1) {
             const isSH = lb => /上海/.test(lb) && !/(厦门|鄂州|O3|K4)/i.test(lb);
@@ -2012,7 +2034,7 @@ function collectMatches(dest, weight, volume) {
             const win = cand[0];
             entryService = win.label;
             base = win.price;
-            final = win.price + adj + ruleAdj + smallAdj;
+            final = win.price + adj + ruleAdj + (win.t1 ? 0 : smallAdj);
             const newRefs = {};
             cand.forEach(cc => { if (cc.label !== win.label) newRefs[cc.label] = cc.price + adj; });
             Object.keys(r.variants).forEach(lb => {
@@ -2950,16 +2972,17 @@ function renderStats() {
   `;
 }
 
-// AA 经HNL 目的港池（202611 AA HNL出发.pdf）
+// AA 经HNL 目的港池（202612 AA HNL出发.pdf）
 // 值 = 价格归属：US 其他美国本土点 / MXCA 墨西哥·加拿大 / SA 南美直飞与联程
 // HNL 入口：LAX / PHX / ORD / DFW；各入口卡转点已并入对应分类
+// 202612 新增：DFW-北美 DFW-KOA（12/17 起宽体），按 DFW+1段价（解析器 DFW1 组）
 // 南美点单列 SA，不参与"其他美国本土点"价（解析器另有 SKIP_HNL 跳过南美基准价）
 const AA_HNL_ZONE = {
   'ATL':'US','BDL':'US','BOS':'US','BWI':'US','CLE':'US','CLT':'US','CMH':'US','CVG':'US','DTW':'US','EWR':'US',
   'IAD':'US','ORD':'US','PHL':'US','PIT':'US','RDU':'US','MCO':'US','TPA':'US','DFW':'US','LAS':'US','MIA':'US',
   'PHX':'US','SAN':'US','SEA':'US','SFO':'US','SLC':'US','ELP':'US','DEN':'US','IND':'US','JFK':'US','MCI':'US',
   'MEM':'US','MKE':'US','MSP':'US','OMA':'US','SDF':'US','STL':'US','ABQ':'US','AUS':'US','LRD':'US','MFE':'US',
-  'MSY':'US','TUL':'US','BNA':'US','LAX':'US','IAH':'US',
+  'MSY':'US','TUL':'US','BNA':'US','LAX':'US','IAH':'US','KOA':'US',
   'YUL':'MXCA','YYZ':'MXCA','MEX':'MXCA','GDL':'MXCA','MTY':'MXCA',
   'EZE':'SA','GIG':'SA','GRU':'SA','SCL':'SA','MVD':'SA','ASU':'SA','LPB':'SA','VVI':'SA','BOG':'SA','SDQ':'SA',
   'GUA':'SA','PTY':'SA','MDE':'SA','GYE':'SA','UIO':'SA','MGA':'SA','MAO':'SA','KIN':'SA','SJO':'SA','SJU':'SA',
@@ -2970,9 +2993,10 @@ const AA128_ZONE = {
   'ABQ':'US','ATL':'US','AUS':'US','BDL':'US','BNA':'US','BOS':'US','BWI':'US','CLE':'US','CLT':'US','CMH':'US','CVG':'US','DEN':'US','DFW':'US','DTW':'US','ELP':'US','EWR':'US','IAD':'US','IAH':'US','IND':'US','JFK':'US','LAS':'US','LAX':'US','LRD':'US','MCI':'US','MEM':'US','MFE':'US','MIA':'US','MKE':'US','MSY':'US','OMA':'US','ORD':'US','PHL':'US','PHX':'US','PIT':'US','RDU':'US','SAN':'US','SDF':'US','SEA':'US','SFO':'US','SLC':'US','STL':'US','TUL':'US','TPA':'US',
   'YUL':'MXCA','YYZ':'MXCA','MEX':'MXCA','GDL':'MXCA','MTY':'MXCA','CUN':'MXCA'
 };
-// DL 经HNL 目的港池（202611 DL HNL出发.pdf）
+// DL 经HNL 目的港池（202612 DL HNL出发.pdf）
 // 值 = 价格归属：US 其他美国本土点 / CA 加拿大 / SA 中·南美（含加勒比）
 // 入口 ATL/DTW/JFK/LAX/MSP/SLC/SEA 归 US；其中 DTW/MSP/SLC/LAX 走表价首档，解析器单独处理
+// 202612 新增：ATL-POP（12/3 起窄体）
 // 不去（不入池）：ABQ ANC BGI GDL MTY BZE KIN MOB NAS
 const DL_DEST_POOL = {
   'ATL':'US','AUS':'US','BHM':'US','BNA':'US','BOS':'US','BWI':'US','CHS':'US','CLE':'US','CLT':'US','CMH':'US',
@@ -2983,7 +3007,7 @@ const DL_DEST_POOL = {
   'YUL':'CA','YYZ':'CA','YVR':'CA',
   'BOG':'SA','CUN':'SA','EZE':'SA','GIG':'SA','GRU':'SA','GUA':'SA','LIM':'SA','MBJ':'SA','MEX':'SA','PTY':'SA',
   'PUJ':'SA','PVR':'SA','SAL':'SA','SAP':'SA','SCL':'SA','SDQ':'SA','SJD':'SA','SJO':'SA','SJU':'SA','STI':'SA',
-  'UIO':'SA',
+  'UIO':'SA','POP':'SA',
 };
 
 // JL 经YVR 加拿大目的港池：YVR直飞；YYT/YUL/YHZ/YYC/YYZ/YEG/YWG/YHM 卡车二程
@@ -5064,7 +5088,7 @@ const AIRPORT_CN = {
   // —— 补充：加拿大卡车二程点 ——
   YYT:'加拿大·纽芬兰省·圣约翰斯', YHZ:'加拿大·新斯科舍省·哈利法克斯', YEG:'加拿大·艾伯塔省·埃德蒙顿', YWG:'加拿大·曼尼托巴省·温尼伯', YHM:'加拿大·安大略省·汉密尔顿',
   // —— 补充：拉美/加勒比二线点 ——
-  PUJ:'多米尼加·蓬塔卡纳', PVR:'墨西哥·哈利斯科州·巴亚尔塔港', SJD:'墨西哥·下加利福尼亚州·洛斯卡沃斯',
+  PUJ:'多米尼加·蓬塔卡纳', POP:'多米尼加·普拉塔港', PVR:'墨西哥·哈利斯科州·巴亚尔塔港', SJD:'墨西哥·下加利福尼亚州·洛斯卡沃斯',
   SAL:'萨尔瓦多·圣萨尔瓦多', SAP:'洪都拉斯·圣佩德罗苏拉', TGU:'洪都拉斯·特古西加尔巴', MGA:'尼加拉瓜·马那瓜', VVI:'玻利维亚·圣克鲁斯', BZE:'伯利兹·伯利兹城', BAQ:'哥伦比亚·巴兰基亚', CFB:'巴西·卡波弗里奥',
   // —— 补充：巴西境内（UC/南美线常见二程点）——
   VIX:'巴西·圣埃斯皮里图州·维多利亚', FLN:'巴西·圣卡塔琳娜州·弗洛里亚诺波利斯', FOR:'巴西·塞阿拉州·福塔莱萨', REC:'巴西·伯南布哥州·累西腓',
@@ -5219,7 +5243,7 @@ function parseSmallRule(t) {
             || s.match(/[-－]\s*(\d+(?:\.\d+)?)\s*\/\s*[kK]/)
             || s.match(/小货[^0-9]{0,10}[-－]\s*(\d+(?:\.\d+)?)/);
   if (!cutM) return null;
-  const cut = +cutM[1];
+  let cut = +cutM[1];
   let kg = 500, cbm = 0, mode = 'or';
   const both = s.match(/(\d+)\s*(?:KG|kg|公斤)[\s\S]{0,26}?(?:并且|且|同时)[\s\S]{0,18}?(\d+(?:\.\d+)?)\s*(?:方|CBM|cbm|立方)/);
   if (both) { kg = +both[1]; cbm = +both[2]; mode = 'and'; }
@@ -5229,7 +5253,21 @@ function parseSmallRule(t) {
     const cbmM = s.match(/(\d+(?:\.\d+)?)\s*(?:CBM|cbm|立方|方)/);
     if (cbmM) cbm = +cbmM[1];
   }
-  return { kg, cbm, cut, mode };
+  // 多档小货：如「小货价格500KG等级 -2/K，300KG等级及以下-4/K」→ rules=[{kg:300,cut:4},{kg:500,cut:2}]
+  const tiers = [];
+  const tierRe = /(\d{2,5})\s*(?:KG|kg|公斤)\s*(?:等级|及以下|以下|以内)?[^0-9]{0,6}?[-－]\s*(\d+(?:\.\d+)?)\s*\/\s*[kK]/g;
+  let tm;
+  while ((tm = tierRe.exec(s))) {
+    const k = +tm[1], c = +tm[2];
+    if (!tiers.some(x => x.kg === k)) tiers.push({ kg: k, cut: c });
+  }
+  let rules = null;
+  if (tiers.length >= 2) {
+    rules = tiers.slice().sort((a, b) => a.kg - b.kg);
+    const hi = rules[rules.length - 1];
+    kg = hi.kg; cut = hi.cut;   // 兼容旧字段：取最大门槛
+  }
+  return { kg, cbm, cut, mode, rules };
 }
 // 服务段动态识别（1-2天 / 3-4天 / 1-3天 / 5-7天 等）；主价 = 最后一段（慢服务）；variants = 各服务段 散货/托盘
 // 无 "X-Y天" 段标签时按单段解析；目的港排除出发港（PVG 等）取价格块前的三字码
@@ -5302,7 +5340,8 @@ function parseAAHnlRate(text, rawText, ctx) {
     codes.forEach(c => { if (ports[c] === undefined) ports[c] = digit; });
   }
   const USH = Object.keys(AA_HNL_ZONE).filter(c => AA_HNL_ZONE[c] === 'US');
-  const DFW1 = ['LAX', 'ORD', 'PHX'];
+  // DFW+1段组：DFW 再走一段的港（LAX/ORD/PHX 卡转 + DFW-北美直飞 KOA）
+  const DFW1 = ['LAX', 'ORD', 'PHX', 'KOA'];
   const OTH_US = USH.filter(c => c !== 'DFW' && !DFW1.includes(c));
   const grpRe = /(DFW[＋+]\s*1段|其他北美点|其他美国本土点)\s*散?\s*[:：]?\s*(\d+)\s*\+{1,2}/gi;
   let gx;
@@ -5674,6 +5713,8 @@ function parseUnifiedMain(text, rawText, ctx) {
     const hsBlk = grab('重散', [nxt]);
     const btBlk = grab('泡托', [nxt]);
     const bsBlk = grab('泡散', [nxt]);
+    // 「单票1T以内 散货 52」：本段平散货的小票一口价（超出 1T 仍按表价平散）
+    const t1M = String(seg).match(/单票\s*(\d+(?:\.\d+)?)\s*(?:T|吨)\s*以内\s*散货\s*(\d+(?:\.\d+)?)/i);
     return {
       palBase: firstNum(palBlk),
       bulkBase: firstNum(bulkBlk),
@@ -5681,6 +5722,7 @@ function parseUnifiedMain(text, rawText, ctx) {
       heavyBulk: merge(heavies(bulkBlk), heavies(hsBlk)),
       bubblePal: heavies(btBlk),
       bubbleBulk: heavies(bsBlk),
+      t1: t1M ? { kg: +t1M[1] * 1000, price: +t1M[2] } : null,
     };
   }
   const parsed = segs.map(s => Object.assign(parseSeg(s.content), { label: s.label }));
@@ -5850,33 +5892,59 @@ function parseUnifiedMain(text, rawText, ctx) {
     const d = {};
     const bubble = isPal ? p.bubblePal : p.bubbleBulk;
     Object.keys(bubble).forEach(k => { if (bubble[k] !== undefined) d[`<1:${k}`] = bubble[k]; });
-    const fb = isPal ? p.palBase : p.bulkBase; if (fb !== null && fb !== undefined) d['flat'] = fb;
+    const fb = isPal ? p.palBase : p.bulkBase;
+    if (fb !== null && fb !== undefined) {
+      d['flat'] = fb;
+      if (!isPal && p.t1) d.__flatT1 = p.t1;  // ≤kg 的小票平散一口价
+    }
     const heavy = isPal ? p.heavyPal : p.heavyBulk;
     Object.keys(heavy).forEach(k => { if (heavy[k] !== undefined) d[`1:${k}+`] = heavy[k]; });
     return d;
   }
   // 托盘/散货统配表只报比重档，没有重量分档：统一挂 w100 承载，不补 45/300/500/1000
   const wKeys = ['w100'];
-  function toDensityPrices(d) { const out = {}; Object.keys(d).forEach(k => { out[k] = {}; wKeys.forEach(w => out[k][w] = d[k]); }); return out; }
+  function toDensityPrices(d) {
+    const out = {};
+    Object.keys(d).forEach(k => {
+      if (k === '__flatT1') return;
+      out[k] = {};
+      // 平散货有「单票1T以内 散货 52」：小票档用一口价，超出 1T 沿用表价
+      if (k === 'flat' && d.__flatT1) {
+        const { kg, price } = d.__flatT1;
+        ['w45', 'w100', 'w300', 'w500'].forEach(w => { out[k][w] = price; });
+        out[k]['w1000'] = d[k];
+        return;
+      }
+      wKeys.forEach(w => out[k][w] = d[k]);
+    });
+    return out;
+  }
 
   const service = `${main.label}散货`;
   const mainDensity = densityFor(main, false); // 主价段散货
+  const t1Of = p => (p && p.t1) ? { kg: p.t1.kg, price: p.t1.price } : undefined;
   const variants = {};
   if (main.palBase !== null) variants[`${main.label}托盘`] = { densityPrices: toDensityPrices(densityFor(main, true)) };
   others.forEach(o => {
-    if (o.bulkBase !== null) variants[`${o.label}散货`] = { densityPrices: toDensityPrices(densityFor(o, false)) };
+    if (o.bulkBase !== null) variants[`${o.label}散货`] = { densityPrices: toDensityPrices(densityFor(o, false)), flatT1: t1Of(o) };
     if (o.palBase !== null) variants[`${o.label}托盘`] = { densityPrices: toDensityPrices(densityFor(o, true)) };
   });
 
   const smallNote = smallRuleParsed
-    ? `单票${smallRuleParsed.kg}KG${smallRuleParsed.cbm ? (smallRuleParsed.mode === 'and' ? '且' : '或') + smallRuleParsed.cbm + 'CBM' : ''}以内小货-${smallRuleParsed.cut}`
+    ? (Array.isArray(smallRuleParsed.rules) && smallRuleParsed.rules.length
+        ? `小货档 ${smallRuleParsed.rules.map(r => `≤${r.kg}KG -${r.cut}`).join(' / ')}`
+        : `单票${smallRuleParsed.kg}KG${smallRuleParsed.cbm ? (smallRuleParsed.mode === 'and' ? '且' : '或') + smallRuleParsed.cbm + 'CBM' : ''}以内小货-${smallRuleParsed.cut}`)
     : '';
+  // 服务段适用限制（如「5-7天服务，单票2吨或者10方以内（非超长超高）」）→ 备注
+  const limitM = String(rawText || '').match(/单票\s*(\d+(?:\.\d+)?)\s*吨(?:或者|或)\s*(\d+(?:\.\d+)?)\s*方以内/);
+  const limitNote = limitM ? `限单票${limitM[1]}吨或${limitM[2]}方以内` : '';
   const row = {
     dest, densityDef,
     densityPrices: toDensityPrices(mainDensity),
+    flatT1: t1Of(main),
     variants: Object.keys(variants).length ? variants : null,
     service,
-    remark: [`${dest} 统配`, smallNote].filter(Boolean).join('；'),
+    remark: [`${dest} 统配`, smallNote, limitNote].filter(Boolean).join('；'),
     smallRule: smallRuleParsed || undefined
   };
   return { dest, date, ok: !!mainDensity['flat'], rows: [row] };
@@ -5890,6 +5958,7 @@ function detectRateMeta(text) {
   // 航司代码（按优先级：统配/复合 → AA → DL → LH）
   if (/传盛/.test(t)) m.airline = '传盛';
   else if (/5Y\s*\/\s*CA|5Y\/CA/.test(t)) m.airline = '5Y/CA';
+  else if (/5Y\s*\/\s*CZ|5Y\/CZ/.test(t)) m.airline = '5Y/CZ';
   else if (/MU\s*\/\s*HO|MU\/HO/.test(t)) m.airline = 'MU/HO';
   else if (/东航|东方航空/.test(t)) m.airline = (/DFW/.test(t) && /托盘|散货/.test(t)) ? 'DFW统配' : 'MU';
   else if (/^AA\s*[:：]|AA经HNL|AA：/.test(t)) m.airline = 'AA';
