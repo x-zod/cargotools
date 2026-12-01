@@ -2060,7 +2060,7 @@ function collectMatches(dest, weight, volume) {
       const _p = priceFromRow(r, wk, effDkForRow, c.weight);
       let base = _p.base;
       const densityUsed = _p.density;
-      const effectiveWk = _p.weightKey;
+      let effectiveWk = _p.weightKey;
       const srcLabel = _p.srcLabel;
 
       if (base !== undefined) {
@@ -2077,6 +2077,20 @@ function collectMatches(dest, weight, volume) {
             const flatDp = r.densityPrices['flat'];
             const flatP = flatDp ? (flatDp[effectiveWk] !== undefined ? flatDp[effectiveWk] : flatDp[wk]) : undefined;
             if (flatP !== undefined && base < flatP) tierCut = +(flatP - base).toFixed(2);
+          }
+        }
+        // Q45/Q100 双档总价比（用户口径）：总价低的档当主价；Q100 更省则主价与档位切到 w100，加粗参考线反显 Q45 价；Q45 更省则主价不动，参考线出 Q100
+        let q45SwapRef = '';
+        if (effectiveWk === 'w45' && c.weight > 0) {
+          const bp100 = pickWeightPrice(r, densityUsed, 'w100');
+          if (bp100 !== undefined) {
+            const upUnit = bp100 + adj;  // 与参考线同口径（不叠小货/比重修正）
+            const curT = Math.max(c.weight, 45) * final;
+            const upT = Math.max(c.weight, 100) * upUnit;
+            if (upUnit < final && upT < curT) {
+              q45SwapRef = `Q45参考 ¥${fmtPrice(final, r.pp, r.bare)}`;
+              effectiveWk = 'w100'; base = bp100; final = upUnit;
+            }
           }
         }
         const ruleNote = densityRuleNote(s.densityRule);
@@ -2171,6 +2185,7 @@ function collectMatches(dest, weight, volume) {
           }
         }
         let neighborNote = '';
+        let qRefNote = '';
         const densityDefUsed = r._densityDef || s.densityDef;
         if (densityDefUsed && densityDefUsed.length > 1 && densityUsed && r.densityPrices && r.densityPrices[densityUsed]) {
           const di = densityDefUsed.findIndex(d => d.key === densityUsed);
@@ -2195,22 +2210,16 @@ function collectMatches(dest, weight, volume) {
           }
         }
         {
+          if (q45SwapRef) qRefNote = q45SwapRef;  // 已切 Q100 主价：加粗参考线反显总价更贵的 Q45 档价
           const wi = WEIGHT_ORDER.indexOf(effectiveWk);
           if (wi >= 0 && wi < WEIGHT_ORDER.length - 1) {
             const bk = WEIGHT_ORDER[wi + 1];
             const bp = pickWeightPrice(r, densityUsed, bk);
             if (bp !== undefined && bp !== base) {
-              // 跨档总价对比：仅 Q45→Q100 之间做（用户口径）；其余档保持单价参考
-              const MIN_KG = { w45: 45, w100: 100, w300: 300, w500: 500, w1000: 1000 };
-              const gw = c.weight > 0 ? c.weight : 0;
-              let wNote = `${wtQ(bk)}参考 ¥${fmtPrice(bp + adj, r.pp, r.bare)}`;
-              if (gw && effectiveWk === 'w45' && bk === 'w100') {
-                const curW = Math.max(gw, MIN_KG[effectiveWk] || 0), upW = Math.max(gw, MIN_KG[bk] || 0);
-                const upUnit = bp + adj + ruleAdj + applySmallRule(r.smallRule, upW, c.volume);
-                const curT = curW * final, upT = upW * upUnit;
-                if (upUnit < final && upT < curT) wNote = `跨档更省：${wtQ(effectiveWk)} ${curW}K×¥${fmtPrice(final, r.pp, r.bare)}=¥${fmtPrice(curT)} → ${wtQ(bk)} ${upW}K×¥${fmtPrice(upUnit, r.pp, r.bare)}=¥${fmtPrice(upT)}（省¥${fmtPrice(curT - upT)}）`;
-              }
-              neighborNote = neighborNote ? `${neighborNote} / ${wNote}` : wNote;
+              const wNote = `${wtQ(bk)}参考 ¥${fmtPrice(bp + adj, r.pp, r.bare)}`;
+              // 未切档时 Q45→Q100 仍加粗直出"Q100参考 ¥xx"（总价 Q45 更省的场景）
+              if (!q45SwapRef && effectiveWk === 'w45' && bk === 'w100') qRefNote = wNote;
+              else neighborNote = neighborNote ? `${neighborNote} / ${wNote}` : wNote;
             }
           }
         }
@@ -2234,7 +2243,7 @@ function collectMatches(dest, weight, volume) {
         matches.push({
           airline: s.airline, transit: s.transit || '', sheetDate: s.date, weightKey: effectiveWk,
           base, final, adj, matchedDest: (r.dest||'').trim(),
-          density: densityUsed, remark: fullRemark, neighborNote, variants: vRefs, service: entryService,
+          density: densityUsed, remark: fullRemark, neighborNote, qRefNote, variants: vRefs, service: entryService,
           pp: !!r.pp, bare: !!r.bare, srcLabel, routing, ucNote, gwType,
           smallAdj, smallRule: r.smallRule, ruleAdj, ruleNote, tierCut, hasWeightTier
         });
@@ -2470,8 +2479,8 @@ function renderRateMatch(destIn, weightVal, volumeVal) {
     const smallHit = adjHits.length > 0;
     const denLbl = m.density ? (DENSITY_LABEL[m.density] || m.density) : null;  // 自定义比重档 key（如 1:80-）直显，不再丢段
     const isUC = /^UC/i.test(m.airline || '');
-    // 档位显示统一规则（所有航司）：重量档 Q45/Q100/Q300/Q500/Q1000 一律按【毛重】定档（不是计费重/体积重）；比重档只显示数字符号；单维度单标、双维度 "Q100 · 1:80-"；取价与参考价仍按计费重断点回退
-    const gwTier = matchWeightKey(c.weight > 0 ? c.weight : c.chargeW);
+    // 档位显示统一规则（所有航司）：重量档 Q45/Q100/Q300/Q500/Q1000 按【毛重】定档（不是计费重/体积重），但标签跟随【实际取价档】——表里没有毛重档对应价列时（如 AA128 只有 100/300/500KGS），显示回退后真正取价的档位，不硬标无价的 Q45；比重档只显示数字符号；单维度单标、双维度 "Q100 · 1:80-"
+    const gwTier = m.weightKey || matchWeightKey(c.weight > 0 ? c.weight : c.chargeW);
     const wtLbl = ((m.hasWeightTier || m.forceTiers) && WEIGHT_LABEL[gwTier]) ? wtQ(gwTier) : '';
     const denPart = denLbl ? dTierLabel(denLbl) : '';
     const weightPart = (wtLbl || denPart) ? ` · ${[wtLbl, denPart].filter(Boolean).join(' · ')}` : '';
@@ -2501,8 +2510,8 @@ function renderRateMatch(destIn, weightVal, volumeVal) {
       const hasPalVariant = m.variants && Object.keys(m.variants).some(k => /托盘$/.test(k));
       metaLine += m.remark ? (' · '+esc(soloBulkNoteFor(stripMainPriceNote(m.remark), m.weightKey, !!hasPalVariant))) : '';
     }
-    const neighborLine = m.neighborNote
-      ? `<div style="font-size:12px;color:var(--accent);margin-top:3px">${esc(m.neighborNote)}</div>`
+    const neighborLine = (m.neighborNote || m.qRefNote)
+      ? `<div style="font-size:12px;color:var(--accent);margin-top:3px">${m.neighborNote ? esc(m.neighborNote) : ''}${m.qRefNote ? (m.neighborNote ? ' / ' : '') + '<b>' + esc(m.qRefNote) + '</b>' : ''}</div>`
       : '';
     let variantsLine = '';
     if (m.variants && Object.keys(m.variants).length) {
