@@ -1972,6 +1972,8 @@ function priceFromRow(row, wk, effDk, weight) {
 function applySmallRule(smallRule, weight, volume) {
   if (!smallRule) return 0;
   const w = Number(weight) || 0, v = Number(volume) || 0;
+  // 「1:500以上无小货价」：泡重比达到门槛的档不打小货减价（用户口径，减价仅适用于门槛以下的档）
+  if (smallRule.noSmallAbove && v > 0 && w / v >= smallRule.noSmallAbove) return 0;
   // 多档小货（如「500KG等级 -2/K，300KG等级及以下 -4/K」）：rules 按 kg 升序，命中第一个 w ≤ kg 的档
   const rules = Array.isArray(smallRule.rules) && smallRule.rules.length ? smallRule.rules : null;
   if (rules) {
@@ -5445,7 +5447,10 @@ function parseSmallRule(t) {
     const hi = rules[rules.length - 1];
     kg = hi.kg; cut = hi.cut;   // 兼容旧字段：取最大门槛
   }
-  return { kg, cbm, cut, mode, rules };
+  // 密度门槛：「1:500以上无小货价」→ 泡重比(毛重/体积)≥该值时不打小货价
+  const densGateM = s.match(/1\s*[:：]\s*(\d{2,4})\s*(?:以上|往上)\s*无小货/);
+  const noSmallAbove = densGateM ? +densGateM[1] : 0;
+  return { kg, cbm, cut, mode, rules, noSmallAbove };
 }
 // 服务段动态识别（1-2天 / 3-4天 / 1-3天 / 5-7天 等）；主价 = 最后一段（慢服务）；variants = 各服务段 散货/托盘
 // 无 "X-Y天" 段标签时按单段解析；目的港排除出发港（PVG 等）取价格块前的三字码
@@ -6116,7 +6121,7 @@ function parseUnifiedMain(text, rawText, ctx) {
 
   const smallNote = smallRuleParsed
     ? (Array.isArray(smallRuleParsed.rules) && smallRuleParsed.rules.length
-        ? `小货档 ${smallRuleParsed.rules.map(r => `≤${r.kg}KG -${r.cut}`).join(' / ')}`
+        ? `小货档 ${smallRuleParsed.rules.map(r => `≤${r.kg}KG -${r.cut}`).join(' / ')}${smallRuleParsed.noSmallAbove ? `；1:${smallRuleParsed.noSmallAbove}以上无小货价` : ''}`
         : `单票${smallRuleParsed.kg}KG${smallRuleParsed.cbm ? (smallRuleParsed.mode === 'and' ? '且' : '或') + smallRuleParsed.cbm + 'CBM' : ''}以内小货-${smallRuleParsed.cut}`)
     : '';
   // 服务段适用限制（如「5-7天服务，单票2吨或者10方以内（非超长超高）」）→ 备注
