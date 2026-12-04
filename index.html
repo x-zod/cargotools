@@ -1849,6 +1849,25 @@ function soloBulkNoteFor(remark, weightKey, hasPalVariant) {
   const kept = segs.map(s => (s.trim() === '仅限散货') ? (weightKey === 'w45' ? '45KG价仅限散货' : null) : s).filter(s => s !== null);
   return kept.join('；').replace(/^；+/, '').replace(/；+$/, '').replace(/；；+/g, '；');
 }
+// AA/DL经HNL 卡片备注瘦身：计算参数（标托/45级/重货重托档/GW/标托尺寸）已算进价格，不再上卡；
+// 规则句按本次询价上下文显示——封顶句仅 Q45 取价时、比重单询句仅实际比重超档时；超方由⚠单询提醒承担
+function hnlCardRemark(remark, weightKey, c) {
+  const r = String(remark || '');
+  if (!/标托\+\d+，45级\+\d+|南美Q45封顶/.test(r)) return r;
+  const ratio = (+c.volume > 0 && +c.weight > 0) ? Math.round(+c.weight / +c.volume) : 0;
+  const kept = r.split('；').map(s => s.trim()).filter(Boolean).filter(s => {
+    if (/^标托\+\d+/.test(s)) return false;
+    if (/^重托[\d1:：]/.test(s)) return false;
+    if (/^散货超\d+(?:\.\d+)?方单询/.test(s)) return false;
+    if (/^标托尺寸/.test(s)) return false;
+    if (/^GW>/.test(s)) return false;
+    const q8 = s.match(/^比重\s*[>＞]\s*1[:：](\d+)单询/);
+    if (q8) return ratio > +q8[1];
+    if (/^南美Q45封顶/.test(s)) return weightKey === 'w45';
+    return true;
+  });
+  return kept.join('；');
+}
 // DENSITY_LABEL 定义在下方统一维护，勿在此重复声明
 
 // 表级比重减价规则（如上海AA经HND备注"大于300KGS 比重价格 1:500-1 1:1000-2"）：
@@ -2053,7 +2072,7 @@ function collectMatches(dest, weight, volume) {
       let effDkForRow = effDk;
       if (r.gwRule && effDkForRow && effDkForRow !== 'flat') {
         const minNum = +(String(effDkForRow).match(/[：:](\d+)/) || [0, 0])[1];
-        const need = minNum >= 500 ? r.gwRule.tAll : r.gwRule.t300;
+        const need = minNum >= (r.gwRule.capAt || 500) ? r.gwRule.tAll : r.gwRule.t300;
         if (c.weight < need) effDkForRow = (r.densityPrices && r.densityPrices.flat) ? 'flat' : null;
       }
       if (r.bulkMinGw && effDkForRow && effDkForRow.startsWith('<1:') && c.weight < r.bulkMinGw) {
@@ -2198,7 +2217,7 @@ function collectMatches(dest, weight, volume) {
               const nk = densityDefUsed[ni].key;
               if (r.gwRule && nk !== 'flat') {
                 const nMin = +(String(nk).match(/[：:](\d+)/) || [0, 0])[1];
-                const nNeed = nMin >= 500 ? r.gwRule.tAll : r.gwRule.t300;
+                const nNeed = nMin >= (r.gwRule.capAt || 500) ? r.gwRule.tAll : r.gwRule.t300;
                 if (c.weight < nNeed) return;
               }
               const ndp = r.densityPrices[nk];
@@ -2226,7 +2245,9 @@ function collectMatches(dest, weight, volume) {
           }
         }
         const portRemark = (r.remark || (r.remarks && r.remarks.join(' | ')) || s.remark || '');
-        const fullRemark = [portRemark, tierNote, ruleNote].filter(Boolean).join('；');
+        // 表级体积上限（散货单票10方以内，超10方单询）：超限时价格仍作参考并显著提醒
+        const overCbmWarn = (r.maxCbm && +c.volume > r.maxCbm) ? `⚠单票超${r.maxCbm}方需单询（此为参考表价）` : '';
+        const fullRemark = [portRemark, tierNote, ruleNote, overCbmWarn].filter(Boolean).join('；');
         // 该表是否按重量分档：整行任一分量档内不同重量档价格有差异才算有重量档
         const allDp = r.densityPrices && Object.keys(r.densityPrices).length ? Object.values(r.densityPrices)
           : (r.prices ? [r.prices] : []);
@@ -2320,7 +2341,9 @@ function collectMatches(dest, weight, volume) {
   });
 
   // AA128 联动
-  if (AA128_ZONE[qd] && qd !== 'DFW') {
+  // 红字原文"美国全境+2"：枚举池之外的美国点按中文名国家=美国兜底（MCO/PDX 等）
+  const aa128Zone = AA128_ZONE[qd] || (isUsDest(qd) ? 'US' : '');
+  if (aa128Zone && qd !== 'DFW') {
     const aa128 = sheets.find(s => {
       const al = (s.airline||'').toUpperCase();
       return !isExp(s) && ((al==='AA' && (s.transit||'')==='直飞DFW') || /AA128/.test(al));
@@ -2331,7 +2354,7 @@ function collectMatches(dest, weight, volume) {
         const aDk = (aa128.densityDef && aa128.densityDef.length) ? (matchDensityDef(aa128.densityDef, densityRatio) || dk) : dk;
         const p = priceFromRow(dfwRow, wk, aDk, c.weight);
         if (p.base !== undefined) {
-          const fee = AA128_ZONE[qd]==='US' ? 2 : 7;
+          const fee = aa128Zone === 'MXCA' ? 7 : 2;
           const adj = (wk==='w45') ? 0 : currentAdjFor('AA', '直飞DFW');
           const bulkFinal = p.base + fee + adj;
           const palM = (aa128.remark || '').match(/托盘\s*\+\s*(\d+(?:\.\d+)?)/);
@@ -2510,7 +2533,7 @@ function renderRateMatch(destIn, weightVal, volumeVal) {
       if (ue.length) metaLine += ' · ' + ue.join(' / ');
     } else {
       const hasPalVariant = m.variants && Object.keys(m.variants).some(k => /托盘$/.test(k));
-      metaLine += m.remark ? (' · '+esc(soloBulkNoteFor(stripMainPriceNote(m.remark), m.weightKey, !!hasPalVariant))) : '';
+      metaLine += m.remark ? (' · '+esc(hnlCardRemark(soloBulkNoteFor(stripMainPriceNote(m.remark), m.weightKey, !!hasPalVariant), m.weightKey, c))) : '';
     }
     const neighborLine = (m.neighborNote || m.qRefNote)
       ? `<div style="font-size:12px;color:var(--accent);margin-top:3px">${m.neighborNote ? esc(m.neighborNote) : ''}${m.qRefNote ? (m.neighborNote ? ' / ' : '') + '<b>' + esc(m.qRefNote) + '</b>' : ''}</div>`
@@ -3138,6 +3161,12 @@ const AA128_ZONE = {
   'ABQ':'US','ATL':'US','AUS':'US','BDL':'US','BNA':'US','BOS':'US','BWI':'US','CLE':'US','CLT':'US','CMH':'US','CVG':'US','DEN':'US','DFW':'US','DTW':'US','ELP':'US','EWR':'US','IAD':'US','IAH':'US','IND':'US','JFK':'US','LAS':'US','LAX':'US','LRD':'US','MCI':'US','MEM':'US','MFE':'US','MIA':'US','MKE':'US','MSY':'US','OMA':'US','ORD':'US','PHL':'US','PHX':'US','PIT':'US','RDU':'US','SAN':'US','SDF':'US','SEA':'US','SFO':'US','SLC':'US','STL':'US','TUL':'US','TPA':'US',
   'YUL':'MXCA','YYZ':'MXCA','MEX':'MXCA','GDL':'MXCA','MTY':'MXCA','CUN':'MXCA'
 };
+// 「美国全境」判定：中文名国家=美国（内置+用户补录字典）。供 AA128 DFW 转联动兜底，
+// 使池内未逐一枚举的美国点（如 MCO、MSP、PDX）也能出"DFW转+2"参考价
+function isUsDest(code) {
+  const nm = airportCnAll()[String(code || '').toUpperCase()];
+  return !!nm && /^美国[·・]/.test(nm);
+}
 // DL 经HNL 目的港池（202612 DL HNL出发.pdf）
 // 值 = 价格归属：US 其他美国本土点 / CA 加拿大 / SA 中·南美（含加勒比）
 // 入口 ATL/DTW/JFK/LAX/MSP/SLC/SEA 归 US；其中 DTW/MSP/SLC/LAX 走表价首档，解析器单独处理
@@ -3386,19 +3415,60 @@ function matchDensityDef(def, ratio) {
 // 返回 { tiers:[{key:'1:300+',min:300,scut:6},...](min 升序), palCut:{'1:300+':8}(托盘重货减价，可空) }
 function parseHeavyTiers(text) {
   const tiers = [], palCut = {};
-  // 托盘重货减价（如 托盘1:300-8 / 托盘比重达到1:300及以上-8）
+  let queryMin = 0;
+  const inSeg = (seg, sink) => { const re = /1[:：]\s*(\d{2,4})\s*[—\-]\s*(\d+(?:\.\d+)?)/g; let z; while ((z = re.exec(seg))) sink(+z[1], +z[2]); };
+  // 新句式分列段：「散：1:250-7，1:300-10，1:500-12，1:800单询」「托：1:250-8，1:300-12，1:500-14」
+  const scSeg = text.match(/(?:^|\s)散[货]?[：:]\s*(.+?)(?=\s托[盘]?[：:]|\sPS|\s*$)/i);
+  const palSeg = text.match(/(?:^|\s)托[盘]?[：:]\s*(.+?)(?=\s散[货]?[：:]|\sPS|\s*$)/i);
+  let segMode = false;
+  if (scSeg && /1[:：]\d+\s*[—\-]\s*\d/.test(scSeg[1])) {
+    segMode = true;
+    inSeg(scSeg[1], (min, cut) => { if (!tiers.some(t => t.min === min)) tiers.push({ key: '1:'+min+'+', min, scut: cut }); });
+    const qm = scSeg[1].match(/1[:：](\d{2,4})\s*单询/); if (qm) queryMin = +qm[1];
+  }
+  if (palSeg && /1[:：]\d+\s*[—\-]\s*\d/.test(palSeg[1])) {
+    segMode = true;
+    inSeg(palSeg[1], (min, cut) => { palCut['1:'+min+'+'] = cut; });
+    if (!queryMin) { const qm2 = palSeg[1].match(/1[:：](\d{2,4})\s*单询/); if (qm2) queryMin = +qm2[1]; }
+  }
+  // 托盘重货减价（旧句式 托盘1:300-8 / 托盘比重达到1:300及以上-8）
   const palRe = /托盘(?:比重达到)?\s*1:(\d+)\s*(?:及以上)?[—-]\s*(\d+)/gi;
   let m;
-  while ((m = palRe.exec(text))) palCut['1:'+m[1]+'+'] = +m[2];
-  // 散货重货分段（如 散货1:300-6 / 散货比重达到1:300及以上-6 / 1:300-6，1:500-8）
-  const scutRe = /(?:散货(?:比重达到)?\s*)?1:(\d+)\s*(?:及以上)?[—-]\s*(\d+)/gi;
-  let x;
-  while ((x = scutRe.exec(text))) {
-    const min = +x[1], scut = +x[2];
-    if (!tiers.some(t => t.min === min)) tiers.push({ key: '1:'+min+'+', min, scut });
+  while ((m = palRe.exec(text))) if (palCut['1:'+m[1]+'+'] === undefined) palCut['1:'+m[1]+'+'] = +m[2];
+  // 散货重货分段（旧句式 散货1:300-6 / 1:300-6，1:500-8）；分列段已解析时跳过，避免把「托：」段数字混入散档
+  if (!segMode) {
+    const scutRe = /(?:散货(?:比重达到)?\s*)?1:(\d+)\s*(?:及以上)?[—-]\s*(\d+)/gi;
+    let x;
+    while ((x = scutRe.exec(text))) {
+      const min = +x[1], scut = +x[2];
+      if (!tiers.some(t => t.min === min)) tiers.push({ key: '1:'+min+'+', min, scut });
+    }
   }
   tiers.sort((a, b) => a.min - b.min);
-  return { tiers, palCut };
+  return { tiers, palCut, queryMin };
+}
+// GW 适用比重档门槛新句式：「GW>100kg-300kg可适用到1:500比重价；GW>300kg可适用所有比重价」
+// → 档下限 ≤1:500 的需毛重>100；>1:500 的需毛重>300（capAt=门槛档+1，取价层按 minNum>=capAt 用 tAll）
+function parseGwText(text) {
+  const g = String(text || '').replace(/\s+/g, ' ').match(/GW>\s*(\d+)\s*kg\s*[-–—]\s*(\d+)\s*kg可适用到1[:：](\d+)比重价；GW>\s*(\d+)\s*kg可适用所有比重价/);
+  if (!g) return null;
+  return { gwRule: { t300: +g[1], tAll: +g[4], capAt: +g[3] + 1 }, gwNote: `GW>${g[1]}kg-${g[2]}kg适用到1:${g[3]}比重价；GW>${g[4]}kg适用所有比重价` };
+}
+// 附加业务限制句（AA/DL 经HNL 通用）：1:800及以上单询、散货超N方单询、标托地面尺寸
+function extraRuleNotes(text, queryMin) {
+  const notes = [];
+  let qm = queryMin || 0;
+  if (!qm) { const bm = String(text).match(/比重\s*[>＞]\s*1[:：](\d+)/); if (bm) qm = +bm[1]; }
+  if (qm) notes.push(`比重>1:${qm}单询`);
+  const cbmM = String(text).match(/散货单票(\d+(?:\.\d+)?)方以内[，,]?\s*超\d+(?:\.\d+)?方单询?/);
+  if (cbmM) notes.push(`散货超${cbmM[1]}方单询`);
+  const psM = String(text).match(/标托地面尺寸\s*([\d*×xX\/／]+)[，,]?\s*高度\s*([\d\/／]+)/);
+  if (psM) notes.push(`标托尺寸${psM[1]}高${psM[2]}`);
+  const laM = String(text).match(/散货辣子\s*(\d+)\s*裸[^。]*?托盘辣子\s*(\d+)\s*裸/);
+  // 封顶句独立返回（capNote/caps）：只挂南美组行，且 Q45 取价实际按 min 封顶
+  const capNote = laM ? `南美Q45封顶：散货${laM[1]}裸，托盘${laM[2]}裸` : '';
+  const caps = laM ? { bulk: +laM[1], pal: +laM[2] } : null;
+  return { notes, maxCbm: cbmM ? +cbmM[1] : 0, capNote, caps };
 }
 
 // 价格显示：整数不显示小数点；仅保留一位小数（如 0.5）；AA HNL 带 ++ 标记（pp:true）
@@ -5467,31 +5537,44 @@ function parseDLBareRate(text, rawText, ctx) {
   if (ctx.isUnified && !dlStrong) return null;
   const dM = text.match(/^(\d{1,2})\s*[-月/]\s*(\d{1,2})/);
   const dateH = dM ? `${new Date().getFullYear()}-${String(+dM[1]).padStart(2,'0')}-${String(+dM[2]).padStart(2,'0')}` : ctx.date;
-  const { tiers: dTiers, palCut: dPal } = parseHeavyTiers(text);
+  const { tiers: dTiers, palCut: dPal, queryMin: dQueryMin } = parseHeavyTiers(text);
   const heavyDefs = dTiers.length ? dTiers : [{ key: '1:300+', min: 300, scut: 6 }];
   const densityDef = buildDensityDef([...heavyDefs.map(d => ({ key: d.key, min: d.min })), { key: 'flat', flat: true }]);
   const wAll = WEIGHT_ORDER;
-  const add45NA = (text.match(/在平散的基础上\+4\/\+45级\+(\d+)/)||[])[1] || 10;
-  const add45SA = (text.match(/其他南美点[\s\S]*?\+45级\+(\d+)/)||[])[1] || 15;
+  // 标托附加与 45 级附加（原文「+6/+45级+10」；旧版「+4」），均从文字提取不写死
+  const dPalAdd = +((text.match(/在平散的基础上\s*[+＋]\s*(\d+)/)||[])[1] || 4);
+  const add45NA = (text.match(/在平散的基础上\s*[+＋]\s*\d+\s*[\/／]\s*[+＋]?45级\s*[+＋](\d+)/)||[])[1] || 10;
+  const add45SA = (text.match(/其他南美点[\s\S]*?45级\s*[+＋](\d+)/)||[])[1] || 15;
+  const gwD = parseGwText(text);
+  const exD = extraRuleNotes(text, dQueryMin);
   const baseG = {
     'DTW/MSP/SLC/LAX': +(text.match(/DTW\s*\/\s*MSP\s*\/\s*SLC\s*\/\s*LAX\s*：\s*平散\s*(\d+)\s*裸/)||[])[1],
     '其他美国本土点': +(text.match(/其他美国本土点：\s*平散\s*(\d+)\s*裸/)||[])[1],
     '加拿大': +(text.match(/加拿大：\s*平散\s*(\d+)\s*裸/)||[])[1],
     '其他南美点': +(text.match(/其他南美点：\s*平散\s*(\d+)\s*裸/)||[])[1]
   };
-  const makeDLRow = (base, add45) => {
+  const makeDLRow = (base, add45, cap) => {
     const densityPrices = { flat: {} }, tDP = { flat: {} };
-    wAll.forEach(w => { densityPrices.flat[w] = (w === 'w45') ? base + add45 : base; });
-    wAll.forEach(w => { tDP.flat[w] = (w === 'w45') ? base + 4 + add45 : base + 4; });
+    // Q45 档价：南美组按原文封顶（散货辣子80裸/托盘辣子85裸 → min(基础+45级附加, 上限)）
+    const w45Bulk = cap ? Math.min(base + add45, cap.bulk) : base + add45;
+    const w45Pal  = cap ? Math.min(base + dPalAdd + add45, cap.pal) : base + dPalAdd + add45;
+    wAll.forEach(w => { densityPrices.flat[w] = (w === 'w45') ? w45Bulk : base; });
+    wAll.forEach(w => { tDP.flat[w] = (w === 'w45') ? w45Pal : base + dPalAdd; });
     heavyDefs.forEach(d => {
       densityPrices[d.key] = {}; tDP[d.key] = {};
       const po = dPal[d.key] !== undefined ? dPal[d.key] : d.scut;
       // 45KG档不享比重价：重档只出100KGS及以上档价
       wAll.filter(w => w !== 'w45').forEach(w => { densityPrices[d.key][w] = base - d.scut; });
-      wAll.filter(w => w !== 'w45').forEach(w => { tDP[d.key][w] = base + 4 - po; });
+      wAll.filter(w => w !== 'w45').forEach(w => { tDP[d.key][w] = base + dPalAdd - po; });
     });
-    const remark = `标托+4，45级+${add45}，重货${heavyDefs.map(d => `1:${d.min}散-${d.scut}`).join('/')}`;
-    return { densityDef, densityPrices, variants: { '托盘': { densityPrices: tDP } }, service: '散货', remark, bare: true, gwRule: { t300: 200, tAll: 300 } };
+    let remark = `标托+${dPalAdd}，45级+${add45}，重货${heavyDefs.map(d => `1:${d.min}散-${d.scut}`).join('/')}`;
+    if (Object.keys(dPal).length) remark += `；重托${Object.keys(dPal).map(k => `${k}托-${dPal[k]}`).join('/')}`;
+    if (exD.notes.length) remark += '；' + exD.notes.join('；');
+    if (cap && exD.capNote) remark += '；' + exD.capNote;
+    const gwOld = (String(text).match(/GW>[^。]*比重价[^。]*/) || [''])[0];
+    const gwN = gwD ? gwD.gwNote : gwOld;
+    if (gwN) remark += '；' + gwN;
+    return { densityDef, densityPrices, variants: { '托盘': { densityPrices: tDP } }, service: '散货', remark, bare: true, maxCbm: exD.maxCbm || undefined, gwRule: gwD ? gwD.gwRule : { t300: 200, tAll: 300 } };
   };
   const DLA = ['DTW','MSP','SLC','LAX'];
   const DLUS = Object.keys(DL_DEST_POOL).filter(c => DL_DEST_POOL[c] === 'US' && !DLA.includes(c));
@@ -5504,13 +5587,11 @@ function parseDLBareRate(text, rawText, ctx) {
   DLA.filter(c => !skipSet.has(c)).forEach(c => destList.push([c, baseG['DTW/MSP/SLC/LAX'], add45NA]));
   DLUS.filter(c => !skipSet.has(c)).forEach(c => destList.push([c, baseG['其他美国本土点'], add45NA]));
   DLCAN.filter(c => !skipSet.has(c)).forEach(c => destList.push([c, baseG['加拿大'], add45NA]));
-  DLSA.filter(c => !skipSet.has(c)).forEach(c => destList.push([c, baseG['其他南美点'], add45SA]));
-  const rows = destList.filter(([c, b]) => b && c).map(([c, b, a]) => {
-    const r = makeDLRow(+b, +a); r.dest = c; return r;
+  DLSA.filter(c => !skipSet.has(c)).forEach(c => destList.push([c, baseG['其他南美点'], add45SA, exD.caps]));
+  const rows = destList.filter(([c, b]) => b && c).map(([c, b, a, cap]) => {
+    const r = makeDLRow(+b, +a, cap); r.dest = c; return r;
   });
   if (!rows.length) return null;
-  const note = text.match(/GW>(\d+)kg可适用1:\d+比重价；GW>(\d+)kg可适用所有比重价/);
-  if (note) rows.forEach(r => r.remark += `；GW>${note[1]}kg可适用1:300比重价；GW>${note[2]}kg可适用所有比重价`);
   return { dest: rows.map(r => r.dest).join('/'), date: dateH, ok: true, rows };
 }
 
@@ -5534,37 +5615,50 @@ function parseAAHnlRate(text, rawText, ctx) {
   // DFW+1段组：DFW 再走一段的港（LAX/ORD/PHX 卡转 + DFW-北美直飞 KOA）
   const DFW1 = ['LAX', 'ORD', 'PHX', 'KOA'];
   const OTH_US = USH.filter(c => c !== 'DFW' && !DFW1.includes(c));
-  const grpRe = /(DFW[＋+]\s*1段|其他北美点|其他美国本土点)\s*散?\s*[:：]?\s*(\d+)\s*\+{1,2}/gi;
+  const grpRe = /(DFW(?:\s*\/\s*(?:[A-Z]{3}\s*\/?\s*)*)?[＋+]\s*1段|其他北美点|其他美国本土点)\s*散?\s*[:：]?\s*(\d+)\s*\+{1,2}/gi;
   let gx;
   while ((gx = grpRe.exec(text))) {
-    const isDFW1 = /DFW[＋+]\s*1/.test(gx[1].toUpperCase());
+    // 「DFW+1段」「DFW/ORD+1段」等写法均归 DFW1 组（注意 DFW 后可能隔 /港码 才到 +1段）
+    const isDFW1 = /DFW/.test(gx[1]) && /1\s*段/.test(gx[1]);
     const target = isDFW1 ? DFW1 : OTH_US;
     target.forEach(c => { if (ports[c] === undefined) ports[c] = +gx[2]; });
   }
-  const SKIP_HNL = /^(GRU|SCL|EZE|MVD|ASU|LPB|VVI)$/;
-  const destList = Object.keys(ports).filter(c => !SKIP_HNL.test(c));
+  // 旧版硬编码 SKIP_HNL 黑名单已废弃：「不收」按原文「XXX/YYY：不收」句式动态判定；
+  // 若某港既标不收又明确列价（如本期 GRU），按价建表并在备注显著提醒核实
+  const skipSet = new Set();
+  for (const sm of text.matchAll(/((?:[A-Z]{3}\s*\/\s*)*[A-Z]{3})\s*[:：]\s*不收/g)) sm[1].split(/\s*\/\s*/).forEach(c => skipSet.add(c));
+  const conflictPorts = Object.keys(ports).filter(c => skipSet.has(c));
+  const destList = Object.keys(ports).filter(c => !skipSet.has(c) || ports[c] !== undefined);
   if (!destList.length) return null;
-  const { tiers: hTiers, palCut: hPal } = parseHeavyTiers(text);
+  const { tiers: hTiers, palCut: hPal, queryMin: hQueryMin } = parseHeavyTiers(text);
   const heavyDefs = hTiers.length ? hTiers : [{ key: '1:300+', min: 300, scut: 6 }];
   const densityDef = buildDensityDef([...heavyDefs.map(d => ({ key: d.key, min: d.min })), { key: 'flat', flat: true }]);
+  // 标托附加从文字提取（本期原文 +6，旧版 +4 写死已废弃）
+  const aPalAdd = +((text.match(/在平散的基础上\s*[+＋]\s*(\d+)/) || [])[1] || 4);
   const hDesc = heavyDefs.map(d => `1:${d.min}散-${d.scut}`).join('/');
-  let remark = `标托+4，重货${hDesc}`;
+  let remark = `标托+${aPalAdd}，重货${hDesc}`;
   const hPalKeys = Object.keys(hPal);
-  if (hPalKeys.length) remark += `/${hPalKeys.map(k => `托-${hPal[k]}`).join('/')}`;
-  if (!/GW\s*[≥>]/.test(text)) remark += '；GW≥200kg可适用1:300比重价；GW≥300kg可适用所有比重价';
+  if (hPalKeys.length) remark += `；重托${hPalKeys.map(k => `${k}-${hPal[k]}`).join('/')}`;
+  const exA = extraRuleNotes(text, hQueryMin);
+  if (exA.notes.length) remark += '；' + exA.notes.join('；');
+  const gwA = parseGwText(text);
+  const gwStrA = gwA ? gwA.gwNote : ((String(text).match(/GW>[^。]*比重价[^。]*/) || [''])[0]);
+  if (gwStrA) remark += '；' + gwStrA;
+  else if (!/GW\s*[≥>]/.test(text)) remark += '；GW≥200kg可适用1:300比重价；GW≥300kg可适用所有比重价';
+  if (conflictPorts.length) remark += `；⚠原文标注${conflictPorts.join('/')}不收但又列价，已按价建表请核实`;
   const wAll = WEIGHT_ORDER;
   const toDP = (d) => { const o = {}; wAll.forEach(w => o[w] = d); return o; };
   const rows = destList.map(c => {
     const base = ports[c];
     const densityPrices = { flat: toDP(base) };
-    const tDP = { flat: toDP(base + 4) };
+    const tDP = { flat: toDP(base + aPalAdd) };
     heavyDefs.forEach(d => {
       // 45KG档不享比重价：重档行去掉 w45（只出100KGS及以上档价）
       const bd = toDP(base - d.scut); delete bd.w45; densityPrices[d.key] = bd;
       const po = hPal[d.key] !== undefined ? hPal[d.key] : d.scut;
-      const td = toDP(base + 4 - po); delete td.w45; tDP[d.key] = td;
+      const td = toDP(base + aPalAdd - po); delete td.w45; tDP[d.key] = td;
     });
-    return { dest: c, densityDef, densityPrices, variants: { '托盘': { densityPrices: tDP } }, service: '散货', pp: true, remark, gwRule: { t300: 200, tAll: 300 } };
+    return { dest: c, densityDef, densityPrices, variants: { '托盘': { densityPrices: tDP } }, service: '散货', pp: true, remark, maxCbm: exA.maxCbm || undefined, gwRule: gwA ? gwA.gwRule : { t300: 200, tAll: 300 } };
   });
   return { dest: destList.join('/'), date: dateH, ok: true, rows };
 }
@@ -5836,25 +5930,26 @@ function parseUnifiedMain(text, rawText, ctx) {
     const before = text.slice(Math.max(0, m.index - 120), m.index);
     // 找到最后一个托盘/散货/重托/重散/泡托/泡散关键词
     const kwMatch = before.match(/.*(托盘|散货|重托|重散|泡托|泡散)/);
+    // 「价格调整」前文必须有托盘/散货价格块才说明这是第二段调价；否则（如 MIA「…抛货价格调整」开头句）是正文题注，不分段
+    if (!kwMatch) continue;
+    const afterKw = before.slice(kwMatch.index + kwMatch[0].length);
+    // 找到日期位置（如"10月26号开始"），日期前面是价格，日期后面是label
+    const dateMatch = afterKw.match(/\d{1,2}月\d{1,2}号/);
     let labelRaw = '';
-    if (kwMatch) {
-      const afterKw = before.slice(kwMatch.index + kwMatch[0].length);
-      // 找到日期位置（如"10月26号开始"），日期前面是价格，日期后面是label
-      const dateMatch = afterKw.match(/\d{1,2}月\d{1,2}号/);
-      if (dateMatch) {
-        // 从日期后面提取label
-        labelRaw = afterKw.slice(dateMatch.index + dateMatch[0].length).trim();
+    if (dateMatch) {
+      // 从日期后面提取label
+      labelRaw = afterKw.slice(dateMatch.index + dateMatch[0].length).trim();
+    } else {
+      // 没有日期，取最后一个价格数字后面的内容
+      const nums = afterKw.match(/\d+(?:\.\d+)?/g) || [];
+      if (nums.length) {
+        const lastNum = nums[nums.length - 1];
+        const lastNumIdx = afterKw.lastIndexOf(lastNum);
+        labelRaw = afterKw.slice(lastNumIdx + lastNum.length).trim();
       } else {
-        // 没有日期，取最后一个价格数字后面的内容
-        const nums = afterKw.match(/\d+(?:\.\d+)?/g) || [];
-        if (nums.length) {
-          const lastNum = nums[nums.length - 1];
-          const lastNumIdx = afterKw.lastIndexOf(lastNum);
-          labelRaw = afterKw.slice(lastNumIdx + lastNum.length).trim();
-        }
+        labelRaw = before.slice(-30).trim();
       }
     }
-    if (!labelRaw) labelRaw = before.slice(-30).trim();
     // label中不能包含价格数字（避免匹配到通知标题或价格内容）
     if (/\d+\s+\d+/.test(labelRaw)) continue;
     const after = text.slice(m.index + m[0].length, m.index + m[0].length + 40);
@@ -6127,13 +6222,15 @@ function parseUnifiedMain(text, rawText, ctx) {
   // 服务段适用限制（如「5-7天服务，单票2吨或者10方以内（非超长超高）」）→ 备注
   const limitM = String(rawText || '').match(/单票\s*(\d+(?:\.\d+)?)\s*吨(?:或者|或)\s*(\d+(?:\.\d+)?)\s*方以内/);
   const limitNote = limitM ? `限单票${limitM[1]}吨或${limitM[2]}方以内` : '';
+  // 「MUSTGO和指定航班及外地包机请单询」类限制句 → 表价备注（不建价，仅提醒）
+  const mustM = String(rawText || '').match(/((?:MUSTGO|指定航班|外地包机)[^。！!；;]*?单询)/i);
   const row = {
     dest, densityDef,
     densityPrices: toDensityPrices(mainDensity),
     flatT1: t1Of(main),
     variants: Object.keys(variants).length ? variants : null,
     service,
-    remark: [`${dest} 统配`, smallNote, limitNote].filter(Boolean).join('；'),
+    remark: [`${dest} 统配`, smallNote, limitNote, mustM ? mustM[1] : ''].filter(Boolean).join('；'),
     smallRule: smallRuleParsed || undefined
   };
   return { dest, date, ok: !!mainDensity['flat'], rows: [row] };
@@ -6237,6 +6334,13 @@ $('btnParsePasted').addEventListener('click', () => {
     if ($('rateTransit')) $('rateTransit').value = meta.transit || '';
     if (res.date && $('rateDate')) $('rateDate').value = res.date;
     const vNames = res.rows[0].variants ? Object.keys(res.rows[0].variants).join(' / ') : '无参考价';
+    // AA 与 DL 双表混贴防呆：DL 强特征会吞整段，AA 数据丢失，提示分两次导入
+    // 只看行首段头锚点（"AA：…"与"DL裸运费：/DL：…"同时出现才算混贴；正文/尾注里提到的 AA、DL 字样不算）
+    const headAA = /^\s*AA\s*[：:]/m.test(text);
+    const headDL = /^\s*(DL\s*[：:]|DL裸运费)/m.test(text);
+    const dualWarn = headAA && headDL
+      ? `<div style="font-size:12px;color:#b45309;margin-top:4px">⚠ 文本同时含 <b>AA经HNL</b> 与 <b>DL经HNL</b> 两张表，本次仅解析了其中一张：请<b>分开粘贴</b>「AA段」与「DL段」各存一张表</div>`
+      : '';
     // 文本里出现多个不同生效日时提示（如 JFK：上海 11-12 起、厦门K4/鄂州O3 11-05 起）
     const dms = [...text.matchAll(/(\d{1,2})\s*[\/月]\s*(\d{1,2})\s*[号日]?/g)]
       .filter(m => +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= 31)
@@ -6248,7 +6352,7 @@ $('btnParsePasted').addEventListener('click', () => {
     $('pastedPreview').innerHTML =
       `<div style="font-size:13px;color:var(--green)">✔ 识别到 <b>${res.dest}</b> 统配表价（生效 ${res.date||'未识别'}）</div>` +
       `<div style="font-size:12.5px;color:var(--text-2);margin-top:4px">主价 = ${res.rows[0].service || '散货'}；参考价：${vNames}</div>` +
-      dateWarn +
+      dateWarn + dualWarn +
       `<div style="font-size:12px;color:var(--text-3);margin-top:4px">已自动填入${meta.airline?('航司 <b>'+meta.airline+'</b> '):'航司'}${meta.transit?('中转 <b>'+meta.transit+'</b> '):''}${meta.airline||meta.transit?'，确认后点「保存表价」入库。':'（未识别到航司/中转，请手动填写）'}</div>`;
     toast(`✔ 识别到 ${res.dest} 统配表价`);
   } catch (e) {
