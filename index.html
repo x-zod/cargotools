@@ -1851,19 +1851,21 @@ function soloBulkNoteFor(remark, weightKey, hasPalVariant) {
 }
 // AA/DL经HNL 卡片备注瘦身：计算参数（标托/45级/重货重托档/GW/标托尺寸）已算进价格，不再上卡；
 // 规则句按本次询价上下文显示——封顶句仅 Q45 取价时、比重单询句仅实际比重超档时；超方由⚠单询提醒承担
-function hnlCardRemark(remark, weightKey, c) {
+function hnlCardRemark(remark, weightKey, c, dest) {
   const r = String(remark || '');
-  if (!/标托\+\d+，45级\+\d+|南美Q45封顶/.test(r)) return r;
+  if (!/标托\+\d+|南美Q45封顶/.test(r)) return r;
   const ratio = (+c.volume > 0 && +c.weight > 0) ? Math.round(+c.weight / +c.volume) : 0;
   const kept = r.split('；').map(s => s.trim()).filter(Boolean).filter(s => {
     if (/^标托\+\d+/.test(s)) return false;
     if (/^重托[\d1:：]/.test(s)) return false;
     if (/^散货超\d+(?:\.\d+)?方单询/.test(s)) return false;
     if (/^标托尺寸/.test(s)) return false;
-    if (/^GW>/.test(s)) return false;
+    if (/^GW[>≥＞]/.test(s)) return false;
     const q8 = s.match(/^比重\s*[>＞]\s*1[:：](\d+)单询/);
     if (q8) return ratio > +q8[1];
     if (/^南美Q45封顶/.test(s)) return weightKey === 'w45';
+    // ⚠警示句带三字点码的仅该目的港行显示（如GRU矛盾警示不挂 MIA/DFW 卡）
+    if (/^\u26a0/.test(s) && dest) { const codes = s.match(/[A-Z]{3}/g); if (codes && !codes.includes(dest)) return false; }
     return true;
   });
   return kept.join('；');
@@ -2533,7 +2535,8 @@ function renderRateMatch(destIn, weightVal, volumeVal) {
       if (ue.length) metaLine += ' · ' + ue.join(' / ');
     } else {
       const hasPalVariant = m.variants && Object.keys(m.variants).some(k => /托盘$/.test(k));
-      metaLine += m.remark ? (' · '+esc(hnlCardRemark(soloBulkNoteFor(stripMainPriceNote(m.remark), m.weightKey, !!hasPalVariant), m.weightKey, c))) : '';
+      const cardRmk = m.remark ? hnlCardRemark(soloBulkNoteFor(stripMainPriceNote(m.remark), m.weightKey, !!hasPalVariant), m.weightKey, c, m.matchedDest || '') : '';
+      if (cardRmk) metaLine += ' · ' + esc(cardRmk);
     }
     const neighborLine = (m.neighborNote || m.qRefNote)
       ? `<div style="font-size:12px;color:var(--accent);margin-top:3px">${m.neighborNote ? esc(m.neighborNote) : ''}${m.qRefNote ? (m.neighborNote ? ' / ' : '') + '<b>' + esc(m.qRefNote) + '</b>' : ''}</div>`
