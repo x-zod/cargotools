@@ -2091,7 +2091,14 @@ function collectMatches(dest, weight, volume) {
         const ruleAdj = applyDensityRule(s.densityRule, c.weight, densityRatio);
         // 命中「单票1T以内 散货52」一口价时不再叠加小货减价（52 即最终价）
         const t1Hit = (densityUsed === 'flat' && r.flatT1 && c.weight > 0 && c.weight <= r.flatT1.kg);
-        const smallAdj = t1Hit ? 0 : applySmallRule(r.smallRule, c.weight, c.volume);
+        // smallRule.scope（如「2天服务」）限定服务段；「平货-N」句式只减散货段，托盘段不享
+        let smallAdj = 0;
+        if (!t1Hit && r.smallRule) {
+          const svcN = String(srcLabel || r.service || '');
+          const scopeOk = !r.smallRule.scope || svcN.includes(r.smallRule.scope);
+          const bulkOk = !r.smallRule.scope || !/托盘$/.test(svcN);
+          if (scopeOk && bulkOk) smallAdj = applySmallRule(r.smallRule, c.weight, c.volume);
+        }
         let final = base + adj + ruleAdj + smallAdj;
         let tierCut = 0;
         {
@@ -6095,9 +6102,42 @@ function parseUnifiedMain(text, rawText, ctx) {
       const service = `${main2.label}散货`;
       const variants = {};
       variants[`${main2.label}托盘`] = { densityPrices: mainView.pal };
+      // 「+100K/+300K」门槛行按**起步制**分层（12-07 用户拍板）：第 i 层覆盖 [N_i, N_{i+1})，末层不封顶；低于首档起步按首档执行
+      // 引擎 Q 档为门槛语义（w45<100、w100=100-300、w300=300-500、w500=500-1000、w1000≥1000），按档下界落层
+      const WK_LO = { w45: 0, w100: 100, w300: 300, w500: 500, w1000: 1000 };
+      const sortedTiers = (sp) => (sp.tiers && sp.tiers.length ? sp.tiers.slice().sort((a, b) => a.minKg - b.minKg) : null);
+      const segDPt = (sp, isPal) => {
+        const ts = sortedTiers(sp);
+        if (!ts) return toDP2(segDP(sp, isPal));
+        const out = {};
+        const rset = new Set();
+        ts.forEach(t => Object.keys(isPal ? t.palD : t.bulkD).forEach(r => rset.add(r)));
+        rset.forEach(r => {
+          const cell = {};
+          ts.forEach((t, i) => {
+            const v = (isPal ? t.palD : t.bulkD)[r];
+            if (v === undefined) return;
+            const hi = i < ts.length - 1 ? ts[i + 1].minKg : Infinity;
+            Object.keys(WK_LO).forEach(w => { const s0 = WK_LO[w]; if ((s0 >= t.minKg && s0 < hi) || (i === 0 && s0 < t.minKg)) cell[w] = v; });
+          });
+          out[`1:${r}+`] = cell;
+        });
+        return out;
+      };
+      const tierSegNote = (sp) => {
+        const ts = sortedTiers(sp);
+        if (!ts || ts.length < 2) return '';
+        return ts.map(t => {
+          const pk = Object.keys(t.palD)[0], bk = Object.keys(t.bulkD)[0];
+          return `${t.minKg}KG起 散${bk !== undefined ? t.bulkD[bk] : '-'}/托${pk !== undefined ? t.palD[pk] : '-'}`;
+        }).join('，') + `，不足${ts[0].minKg}KG按首档`;
+      };
+      const othersTierNotes = [];
       others2.forEach(o => {
-        variants[`${o.label}散货`] = { densityPrices: toDP2(segDP(o, false)) };
-        variants[`${o.label}托盘`] = { densityPrices: toDP2(segDP(o, true)) };
+        variants[`${o.label}散货`] = { densityPrices: segDPt(o, false) };
+        variants[`${o.label}托盘`] = { densityPrices: segDPt(o, true) };
+        const tn = tierSegNote(o);
+        if (tn) othersTierNotes.push(`${o.label}平泡按重量：${tn}`);
       });
       let tierNote = '';
       if (mainTiers.length > 1) {
@@ -6111,12 +6151,15 @@ function parseUnifiedMain(text, rawText, ctx) {
         `${dest} 统配`,
         smNote,
         tierNote,
+        ...othersTierNotes,
         ...extraNotes
       ].filter(Boolean).join('；');
       const smallSentence = (String(text).match(/小货[\s\S]{0,60}/) || [''])[0];
+      // 「平货 -1/K 2天服务」式限定：scope=服务段前缀（仅该服务段散货享减）；无服务字样则整表通用（FRA 式）
+      const smScope = (smallSentence.match(/(\d+(?:\.\d+)?\s*[-~]?\s*\d*\s*天)(?:以内)?服务/) || [])[1] || '';
       const row = { dest, densityDef: densityDef2, densityPrices: mainView.bulk, variants, service, remark: rowRemark,
         weightTiers: mainTiers.length > 1 ? mainTiers : undefined,
-        smallRule: smCut ? { kg: smCutW, cbm: smCutVol, cut: smCut, mode: /并且|且|同时/.test(smallSentence) ? 'and' : 'or' } : undefined };
+        smallRule: smCut ? { kg: smCutW, cbm: smCutVol, cut: smCut, mode: /并且|且|同时/.test(smallSentence) ? 'and' : 'or', scope: smScope } : undefined };
       return { dest, date, ok: true, rows: [row] };
     }
   }
