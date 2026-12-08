@@ -4275,9 +4275,11 @@ function applyUCTextUpdate(baseRows, textUpdate) {
         newRow.remarks.push('文字版更新:' + textUpdate.date + ' 经' + transferHub + '转(' + priceInfo.join('/') + ')');
         updated = true;
       } else if ((meta.baseGW === 'MIA' || r.transit === 'MIA') && meta.miaNormal !== null && meta.miaNormal !== undefined) {
-        // MIA 二程行：基准表 spot 列已给死 MIA 价（如 "LAX 98 / MIA 88" 的 88），
-        // 转点价取该字面价，再按文字版 MIA 分档加减（+100/1:200 +3，其余档不变）
-        const miaBase = meta.miaNormal;
+        // MIA 二程行调价基准：swap 价优先（VCP 等 PVG-LAX-MIA-XXX 实际走 LAX 货机，主价即 swap 价），
+        // 无 swap 时才取 spot 里的 MIA 字面价（ANF 等）。再按文字版 MIA 分档加减。
+        // 修正前无条件用 miaNormal，导致 VCP 显示 81+6=87 而应为 73+6=79。
+        const miaHasSwap = meta.swap !== null && meta.swap !== undefined;
+        const miaBase = miaHasSwap ? meta.swap : meta.miaNormal;
         const dp = {};
         const w100Adj = hasMiaMap ? (miaAdjMap.w100 !== undefined ? miaAdjMap.w100 : 0) : miaAdj;
         newRow.prices = { w100: miaBase + w100Adj };
@@ -4285,7 +4287,7 @@ function applyUCTextUpdate(baseRows, textUpdate) {
           if (k.startsWith('d')) dp[k] = { w100: miaBase + (miaAdjMap[k] || 0) };
         });
         newRow.densityPrices = dp;
-        newRow.remarks.push('文字版更新:' + textUpdate.date + ' MIA字面价' + miaBase
+        newRow.remarks.push('文字版更新:' + textUpdate.date + (miaHasSwap ? ' MIA swap价' : ' MIA字面价') + miaBase
           + (w100Adj ? (' +100' + (w100Adj > 0 ? '+' : '') + w100Adj) : '')
           + (Object.keys(dp).length ? ' 各档' + Object.keys(dp).map(k => '1:' + k.substring(1) + (miaAdjMap[k] ? (miaAdjMap[k] > 0 ? '+' : '') + miaAdjMap[k] : '0')).join('/') : ''));
         updated = true;
