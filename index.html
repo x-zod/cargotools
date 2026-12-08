@@ -1297,9 +1297,10 @@ function parseText(text) {
     }
   }
   // 兜底：如果没抓到3字母，抓中文字里的IATA代码（如"洛杉矶LAX"）
+  // 必须跳过噪音词，否则体积单位 CBM 等会被误判为目的港（如 "146/1316/9.52 CBM"）
   if (!out.dest) {
-    m = t.match(/\b[A-Za-z]{3}\b/);
-    if (m) out.dest = m[0];
+    const fb = t.match(/\b[A-Za-z]{3}\b/g);
+    if (fb) for (const c of fb) { if (!NOISE_DEST.has(c.toUpperCase())) { out.dest = c; break; } }
   }
   out.dest = (out.dest || '').toUpperCase().slice(0,3);
 
@@ -1308,7 +1309,8 @@ function parseText(text) {
   if (m) out.volume = m[1];
 
   // 紧凑件/重/体：件数+单位/毛重/体积（如 2PLTS/1160/1.13、8BOXES/164/0.22；件数可带 PLTS/BOXES 等单位，毛重/体积可无单位）
-  m = t.match(/(\d+)(?:[A-Za-z]{2,8}|件|箱|托|盒|袋|桶)?\s*\/\s*([\d.,]+)\s*\/\s*(\d+(?:\.\d+)?)\b/);
+  // 件数与其单位之间允许空格（如 "1 Case / 330/1.29"、"2 PLTS / 1160/1.13"）
+  m = t.match(/(\d+)\s*(?:[A-Za-z]{2,8}|件|箱|托|盒|袋|桶)?\s*\/\s*([\d.,]+)\s*\/\s*(\d+(?:\.\d+)?)\b/);
   if (m) {
     if (!out.pieces) out.pieces = m[1];
     if (!out.weight) out.weight = m[2].replace(',', '.');
@@ -1473,7 +1475,13 @@ function parseTextMulti(text) {
   const tailRe = /\b(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s+([A-Za-z]{3})\b/g;
   const tailMatches = [];
   let tm;
-  while ((tm = tailRe.exec(t)) !== null) tailMatches.push({ start: tm.index, end: tailRe.lastIndex, dest: tm[4] });
+  while ((tm = tailRe.exec(t)) !== null) {
+    const d = tm[4].toUpperCase();
+    // 末尾三字码若是体积单位/出发港等非目的港（如 "0.216 CBM" 的 CBM），不能当目的港，
+    // 否则 "MAO 1/274/ 0.216 CBM" 会把 CBM 误判成目的港、丢掉真正的 MAO
+    if (NOISE_DEST.has(d) || DEPOT_CODES.includes(d)) continue;
+    tailMatches.push({ start: tm.index, end: tailRe.lastIndex, dest: tm[4] });
+  }
   if (tailMatches.length) {
     const segs = [];
     for (let i = 0; i < tailMatches.length; i++) {
