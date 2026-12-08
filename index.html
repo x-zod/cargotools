@@ -4166,7 +4166,10 @@ function applyUCTextUpdate(baseRows, textUpdate) {
   // 从remarks中提取Routing，判断经哪个枢纽港转
   const getTransferHub = (r) => {
     const remark = (r.remarks || []).join(' ');
-    const m = remark.match(/PVG-[A-Z\/]+-(SCL|LIM|GRU)-/i);
+    // 兼容两段式 PVG-LIM-XXX 与三段式 PVG-LAX-LIM-XXX / PVG-AKL/LAX/JFK-SCL-XXX：
+    // 枢纽港(SCL/LIM/GRU)既可能紧跟 PVG，也可能在一段美国中转之后。
+    // 用非贪婪前缀，(SCL|LIM|GRU) 取路径中最后一个二次中转港，避免把首段误判为枢纽。
+    const m = remark.match(/PVG-(?:[A-Z\/]+-)*(SCL|LIM|GRU)-/i);
     return m ? m[1].toUpperCase() : null;
   };
 
@@ -4759,8 +4762,11 @@ async function parseExcelFile(f) {
     // 按文件名/sheet 名自动识别航司，填入航司输入框
     const det = detectAirlineFromExcel(f.name, workbook);
     if (det && $('rateAirline')) $('rateAirline').value = det;
-    // 表价自带生效日优先（覆盖默认的今天）
-    if (sheetRemarks.__date && $('rateDate')) $('rateDate').value = sheetRemarks.__date;
+    // 生效日优先级：UC 基准表取文件名日期（如 10Jun26）> 表内自带日期 > 默认今天。
+    // 只对 UC 表生效，避免其他航司文件名里的数字被误判成日期。
+    const nameDate = (det === 'UC') ? parseDateFromFileName(f.name) : '';
+    if (nameDate && $('rateDate')) $('rateDate').value = nameDate;
+    else if (sheetRemarks.__date && $('rateDate')) $('rateDate').value = sheetRemarks.__date;
     showRatePreview(parsedRows);
     toast(`识别到 ${parsedRows.length} 个目的港有效价格（灰色字体已自动过滤）${det ? '，已自动填入航司 ' + det : ''}`);
   } catch(err) {
@@ -6317,6 +6323,19 @@ function detectAirlineFromExcel(fileName, workbook) {
   if (/\bUC\b/.test(hay) || /LATAM/i.test(hay)) return 'UC';
   if (/\bAA\b/.test(hay) || /AA128|上海AA/.test(hay)) return 'AA';
   return '';
+}
+
+// 从Excel文件名解析生效日：LATAM PVG Market Rate 10Jun26.xlsx → 2026-06-10
+// 用于UC基准表，使其生效日与手写版"以该版为基准"对应。不匹配纯数字版本号。
+function parseDateFromFileName(name) {
+  const m = String(name || '').match(/\b(\d{1,2})([A-Za-z]{3})(\d{2})\b/);
+  if (!m) return '';
+  const months = {jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12'};
+  const mon = months[m[2].toLowerCase()];
+  if (!mon) return '';
+  const day = parseInt(m[1], 10);
+  if (day < 1 || day > 31) return '';
+  return '20' + m[3] + '-' + mon + '-' + String(day).padStart(2, '0');
 }
 
 // ---------- 策略模式：文字表价 parser 注册表 ----------
