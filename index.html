@@ -1476,7 +1476,9 @@
   @media (hover: hover) {
     .modal-close:hover { background: var(--row-hover); color: var(--text); }
   }
-  .modal-mask { background: rgba(10, 14, 22, .45); backdrop-filter: blur(2px); }
+  /* 遮罩不再做 backdrop-filter 模糊：iOS 上它是"背景样本被缓存、弹窗关闭后残留一条模糊带"
+     的头号来源，而 2px 模糊压在这层 50% 黑底下几乎看不出来，去掉换 0.5 的实心度，观感一致 */
+  .modal-mask { background: rgba(10, 14, 22, .5); }
   .calc-box { border-radius: var(--radius-sm); }
 
   /* ---------- 视图切换的轻微入场 ---------- */
@@ -1492,6 +1494,11 @@
 
   /* ---------- 移动端：精修层让位给原有紧凑布局 ---------- */
   @media (max-width: 720px) {
+    /* iOS Safari / 微信 WebView：整宽 position:fixed 的装饰层（下面那段顶部光晕）在首屏
+       容易被按低一档分辨率栅格化并一直卡住，表现为顶部一条 48–50px 的带子发虚（品牌行
+       文字和两个圆钮发毛），旋转屏幕才恢复。手机端改成随文档滚动的绝对定位，光晕只在
+       顶部 340px 内可见，观感无差别，但不再有整宽固定层 */
+    body::before { position: absolute; }
     /* 手机端回到"两行"结构：品牌行 48px + Tab 行，右侧图标绝对定位在品牌行内 */
     .topbar {
       height: auto;
@@ -1683,7 +1690,7 @@
   </div>
 
   <div class="card">
-    <div class="card-title">粘贴客户询价（自动解析目的港 / 件数 / 毛重 / 体积 / 尺寸）</div>
+    <div class="card-title">输入询价数据</div>
     <textarea id="rawText" placeholder="如遇无法自动识别，请手动填写并联系Zod修复"></textarea>
     <div class="btn-row">
       <button class="btn btn-primary" id="btnParse">解析</button>
