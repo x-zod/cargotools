@@ -33,7 +33,7 @@
     --shadow: 0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.03);
     --shadow-md: 0 6px 22px rgba(60,50,30,.08);
     --shadow-lg: 0 12px 40px rgba(16,24,40,.14);
-    /* 表面层次：输入框 / 表头 / 斑马纹 / 悬停 / 焦点环，逐主题覆盖，避免深色主题出现白块 */
+    /* 表面层次色：输入框 / 表头 / 斑马纹 / 悬停 / 焦点环，逐主题覆盖，避免深色下出现白块 */
     --field: #ffffff;
     --thead: #faf9f5;
     --row-alt: #f8f6f0;
@@ -42,19 +42,12 @@
     --glow: rgba(44,85,224,.04);
   }
   /* ===== 主题配色（默认即"可信蓝"，:root 就是它的取值；data-mode=dark 覆盖明暗；其余 3 套见下） ===== */
-  /* ⚠ 顺序有讲究，别随手挪：
-     ① 下面这段「默认深色」必须排在各主题的浅色块之前。两者权重同为 (0,1,1)，后定义者胜，
-        主题浅色块要靠后，才能保住自己的配色（比如 vf-devtool 的亮色基调本身就是深色）。
-     ② 主题的深色补齐走各自 body[data-theme=x][data-mode="dark"]，权重 (0,2,1) 高于两者，
-        所以放哪儿都压得住 —— 但浅色块里声明过的变量，深色块必须逐个再声明一遍，
-        漏掉的会直接沿用浅色值（曾漏掉 --shadow / --shadow-md，深色下卡片阴影发白、看不见）。
-     ③ 新增颜色变量时，4 套主题 × 明暗共 8 处都要过一遍；工具\验深色对比.js 会卡这条。 */
+  /* ⚠ 顺序不能挪：默认深色块必须排在各主题浅色块之前——两者权重同为 (0,1,1)，后定义者胜，浅色块要靠后才保得住自己的配色 */
   body[data-mode="dark"] {
     --bg:#17181a; --panel:#1e2126; --border:#34363b; --text:#e8eaed;
     --text-2:#a8aeb8; --text-3:#767d88;
     --primary:#7c9bff; --primary-soft:#1e2a4a; --accent-soft:#3a2a17;
-    /* 深色下主色本身是浅蓝，白字压上去只有 2.4:1，发虚；
-       和"深色工具"主题一致，用深墨色做前景 */
+    /* 深色下主色本身是浅蓝，白字只有 2.4:1 会发虚，改用深墨色做前景 */
     --on-primary:#14161a;
     --green-soft:#12332a; --red-soft:#3a1e1e;
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 2px 8px rgba(0,0,0,.35);
@@ -87,8 +80,7 @@
     --field:#122019; --thead:#1A2B22; --row-alt:#192A21; --row-hover:#1F3229;
     --ring: rgba(72,210,141,.2); --glow: rgba(72,210,141,.06);
   }
-  /* 可信蓝（Help Center 融合版）不再单独成段：它就是上面的 :root 基底，
-     保留 data-theme="vf-help" 这个值只是为了兼容已经存过的本地配置 */
+  /* vf-help 就是 :root 基底，保留这个主题值只为兼容已存过的本地配置 */
 
   /* Developer Toolbox：深色工具风 + 电光绿（light 基调本身即深色） */
   body[data-theme="vf-devtool"], body[data-theme="vf-devtool"][data-mode="light"] {
@@ -130,15 +122,14 @@
   body[data-mode="dark"] .option-group label { background: var(--panel); }
   body[data-mode="dark"] .refresh-btn:hover { background: rgba(255,255,255,.08); }
   body[data-mode="dark"] .refresh-btn:active { background: rgba(255,255,255,.12); }
-  /* 价格与数字列等宽对齐 */
+  
   .num, .price-box, .similar-price, .rate-ref-cell, .result, .qty-line,
   td[data-label="件数/重量/体积"], td[data-label="报价"], td[data-label="成本"] {
     font-variant-numeric: tabular-nums;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
-  /* html 必须有不透明底色：Safari 26 起忽略 theme-color，改用 CSS 取顶栏/底栏颜色，
-     html 透明时会退回白色或在顶部压一层模糊 */
+  /* html 必须有不透明底色：Safari 26 起忽略 theme-color，改用 CSS 取顶栏/底栏颜色，透明会退回白色或在顶部压模糊 */
   html { overflow-y: scroll; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background-color: var(--bg); }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -201,9 +192,8 @@
   }
   .theme-pop.open { display: block; }
   .theme-pop h4 { font-size: 12px; color: var(--text-3); font-weight: 600; margin: 0 0 8px; }
-  /* 主题面板内部控件的尺寸与配色，集中在下方「主题面板规格」一段定义，这里不再重复写 */
-  /* 注意：.tabs 占满顶栏高度，但里面的 .tab 是固定 34px 的胶囊，
-     必须自己垂直居中；否则会贴顶对齐，和左侧品牌文字错开约 10px */
+  
+  /* tabs 占满顶栏高度，但 tab 是固定 34px 胶囊，必须自己垂直居中，否则贴顶后和品牌文字错开约 10px */
   .tabs { display: flex; align-items: center; gap: 4px; height: 100%; }
   .tab {
     padding: 0 16px;
@@ -267,7 +257,7 @@
   }
   .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
   .row-3 { grid-template-columns: repeat(3, 1fr); }
-  /* 导入表价：航司 / 订舱口 / 生效日 同一行，三个框等宽等高 */
+  
   .rate-meta-row { gap: 10px; }
   .rate-meta-row .field input { height: 38px; padding: 8px 11px; }
   /* ===== 按钮（全局统一为后台管理大小） ===== */
@@ -294,9 +284,8 @@
   }
   .btn-ghost:hover { background: var(--bg); color: var(--text); }
   .btn-sm { padding: 5px 12px; font-size: 12.5px; }
-  /* 报价表格内联输入框：紧凑内边距统一走类，不再逐格写 style */
+  /* 报价表格内联输入框：紧凑内边距统一走 .compact，不再逐格写 style */
   .grid-in { padding: 6px 8px; }
-  /* 拖拽 Excel 到「导入表价」卡片时的提示态 */
   .drop-hover { outline: 2px dashed var(--primary); outline-offset: 2px; background: var(--primary-soft); }
   .btn-danger { background: var(--red-soft); color: var(--red); }
   .btn-row { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
@@ -445,9 +434,7 @@
     transition: background .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease;
   }
   .option-group label span { white-space: nowrap; }
-  /* 原生单选钮只负责无障碍与键盘操作，视觉上彻底隐藏。
-     它原来被全局 input{height:36px} 撑成 13×36，圆角 50% 一拉，
-     就变成选中项旁边那个"椭圆印子" */
+  /* 原生单选钮只负责无障碍与键盘操作，视觉上隐藏；否则会被全局 input 的 36px 高拉成 13×36 的椭圆 */
   .option-group input[type=radio] {
     position: absolute; left: 6px; top: 6px;
     width: 1px; height: 1px; margin: 0; padding: 0;
@@ -457,7 +444,7 @@
   .dim-row { display:flex; gap:6px; align-items:center; margin:6px 0; flex-wrap:wrap; }
   .dim-row input { width:80px; padding:5px 8px; border:1px solid var(--border); border-radius:4px; font-size:13px; }
 
-  /* 报价记录操作列按钮：四个字不折行 */
+  
   #listBody td[data-label="操作"] button { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
 
   /* ---------- 询价详情：货量块 / 价目块 ---------- */
@@ -504,7 +491,7 @@
     .card-title { font-size: 14px; margin-bottom: 10px; }
     /* --- 表单：单列；窄屏字号 14px 与桌面一致（16px 在窄窗里显得字大贴边） --- */
     .row, .row-3 { grid-template-columns: 1fr !important; gap: 8px; }
-    /* 导入表价三框：移动端逐行排列，间距与桌面统一为 10px，高度统一 */
+    
     .rate-meta-row { gap: 10px !important; }
     .rate-meta-row .field input { height: 44px; padding: 10px 11px; }
     .parsed-grid { grid-template-columns: 1fr; }
@@ -560,7 +547,7 @@
       font-size: 12px;
     }
     .mobile-cards .rate-actions { flex-wrap: wrap; justify-content: flex-end; }
-    /* 操作行：标签在上、按钮组独占一行均分，避免 iOS 字体更宽时裁切 */
+    
     .mobile-cards td[data-label="操作"] { flex-direction: column; align-items: stretch; gap: 8px; }
     .mobile-cards td[data-label="操作"] > button { align-self: flex-start; }
     .mobile-cards td[data-label="操作"] .rate-actions { width: 100%; justify-content: space-between; }
@@ -636,7 +623,7 @@
     tbody.inq-compact td[data-label="外配"],
     tbody.inq-compact td[data-label="卖价"] { display: none; }
     tbody.inq-compact tr:active { background: #f7f8fa; }
-    /* 询价详情：货量行距收紧；外配/卖价标签独占第一行，两输入框+保存按钮落第二行 */
+    
     .qty-info { padding: 10px 12px; margin-bottom: 12px; }
     .qty-line { column-gap: 14px; row-gap: 2px; font-size: 13px; line-height: 1.55; }
     .qty-actions { margin-top: 6px; }
@@ -645,12 +632,12 @@
     .price-edit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; row-gap: 6px; }
     .price-edit .price-label { grid-column: 1 / -1; width: auto; flex: none; }
     .price-edit .price-input { width: auto; min-width: 0; box-sizing: border-box; }
-    /* 日期框：去掉原生外观差，与文本框同高同宽，日历图标保留 */
+    
     input[type=date] { -webkit-appearance: none; appearance: none; min-height: 0; height: 41px; box-sizing: border-box; }
-    /* 成本计算选项框：手机端两列/三列等宽，大小统一 */
+    
     .option-group { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .option-group.opt-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    /* 选项按钮在手机上抬到接近 40px，触摸目标够大，和 .btn-row 里的按钮一致 */
+    /* 选项按钮在手机上抬到接近 40px，触摸目标够大，与 .btn-row 里的按钮一致 */
     .option-group label { padding: 10px 10px; font-size: 13px; }
     /* --- 成本计算：table 转纵向，label 在上、输入在下 --- */
     .cc-table, .cc-table tbody, .cc-table tr { display: block; }
@@ -673,8 +660,7 @@
       padding-left: calc(16px + env(safe-area-inset-left));
       padding-right: calc(16px + env(safe-area-inset-right));
     }
-    /* 字号对齐竖屏：竖屏手机规则以宽度≤720 为界，横屏手机宽度普遍 780–930，原先会整块跳过，
-       于是标题 13↔14、tab 13.5↔13、按钮 12.5↔14、输入 13.5↔16 混在一起；这里补齐，避免两套字号并存 */
+    /* 横屏手机宽度普遍 780–930，会整块跳过 ≤720 的竖屏规则，这里补齐字号，避免两套字号并存 */
     .brand { font-size: 14px; }
     .tab { font-size: 13px; }
     .card-title { font-size: 14px; }
@@ -687,23 +673,21 @@
     @supports (-webkit-touch-callout: none) {
       input, select, textarea { font-size: 16px !important; }
     }
-    /* 但后台同步、保留策略、货量行、价目行这些原本 12–13 号的紧凑控件要在横屏保持原字号，
-       否则会被统一拉到 16，和旁边的 12 号说明文字形成一大一小 */
+    /* 后台同步 / 保留策略 / 货量行等紧凑控件要保住原字号，否则被统一拉到 16 号，与旁边的 12 号说明文字形成一大一小 */
     #syncBackend, #syncWorkerUrl, #syncUsername, #syncPassword, #retentionDays { font-size: 12px !important; }
     .qty-line input { font-size: 12.5px !important; }
     .price-input, .dim-row input { font-size: 13px !important; }
-    /* 日期框：补竖屏那套归一化。iOS/Android 原生日期控件自带最小高度与系统字号，
-       横屏规则不覆盖时会比同一行两个输入框更高、字更大 */
+    /* 日期框补竖屏那套归一化：原生日期控件自带最小高度与系统字号，不覆盖会比同排输入框更高 */
     input[type=date] {
       -webkit-appearance: none; appearance: none;
       min-height: 0; height: 41px; line-height: 1.2;
       padding: 8px 11px; box-sizing: border-box; min-width: 0;
     }
-    /* 货量编辑行的日期框是紧凑尺寸，不跟随上面的 41px */
+    
     .qty-line input[type=date] { height: 26px; padding: 4px 6px; }
     .rate-meta-row .field input { height: 38px; }
   }
-  /* 快速查询 & 已导入表价：标题与控件同行 */
+  
   .quick-query-title, .rate-tabs-title {
     display: flex;
     align-items: center;
@@ -718,18 +702,17 @@
     padding: 0;
   }
   @media (max-width: 768px) {
-    /* 移动端：已导入表价 - "全部"与标题同行，其余按钮第二行 */
+    
     .rate-tabs-title #rateCategoryTabs {
       flex: 1 1 100%;
       padding-top: 8px;
     }
-    /* 移动端：快速查询 - 输入框缩小，保持左对齐 */
+    
     .quick-query-title #quickDest {
       width: 140px;
       min-width: 120px;
     }
   }
-  /* 已过期表价归档：与有效表价分开，按航司分组 */
   .expired-toggle {
     width: 100%;
     display: flex;
@@ -748,7 +731,6 @@
   }
   .expired-toggle b { color: var(--red); font-weight: 600; }
   .expired-toggle:hover { background: var(--bg); }
-  /* 已导入表价折叠条：默认收起，点击才展开列表 */
   .rate-list-toggle {
     width: 100%;
     display: flex;
@@ -779,11 +761,11 @@
     font-size: 12px;
   }
   .expired-group-head b { color: var(--text); font-size: 13px; }
-  /* 归档区（已过期）表价标题置灰，与有效表价拉开视觉层级 */
+  
   .expired-group td[data-label="航司"] > b { color: var(--text-3); }
-  /* 归档表固定列宽，避免航司名长短不一导致日期列左右错位（窄屏走卡片式，不适用） */
+  /* 归档表固定列宽，避免航司名长短不一导致日期列左右错位（窄屏走卡片式） */
   @media (min-width: 721px) { .archive-table { table-layout: fixed; width: 100%; } }
-  /* 归档区航司按钮：默认全部收起，点哪个才展开哪一组 */
+  
   .expired-tabbar {
     display: flex;
     flex-wrap: wrap;
@@ -798,11 +780,7 @@
     border-color: var(--primary);
   }
 
-  /* ==================================================================
-     视觉精修层 v2
-     ＊只做观感与一致性：不改变任何布局结构、字段、交互逻辑
-     ＊全部走 CSS 变量，5 套主题 + 明暗模式自动跟随
-     ================================================================== */
+  /* 视觉精修层：只调观感与一致性，不改布局结构、字段与交互；全部走 CSS 变量，5 套主题 + 明暗自动跟随 */
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     font-size: 14px;
@@ -848,7 +826,7 @@
     box-shadow: 0 2px 8px var(--ring);
     flex: 0 0 auto;
   }
-  /* 右侧动作区：刷新 + 主题，收进一组，符合工具类 App 习惯 */
+  
   .tb-actions {
     margin-left: auto;
     display: flex;
@@ -919,11 +897,7 @@
     margin: 0 0 10px;
   }
   .theme-pop h4:not(:first-of-type) { margin-top: 16px; }
-  /* ===== 主题面板规格（唯一定义处）=====
-     与全站按钮同一把尺子：高度 32 / 圆角 8 / 字重 550。
-     色块宽度保留 38：4 个主题色块都是「135° 双色斜分」，压窄就看不出两种颜色了。
-     历史上这套规则被写过 3 段（基础段 / 覆盖段 / 按钮统一段），改第一处常常不生效，
-     这正是 select 那次「改了没反应」的同款隐患，所以收敛到这一段，以后只改这里。 */
+  /* 主题面板规格唯一定义处：与全站按钮同一把尺子（高 32 / 圆角 8 / 字重 550）；色块宽 38 才看得出 135° 双色斜分 */
   .theme-pop .trow { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 0; }
   .theme-pop .swatch {
     flex: 0 0 auto;
@@ -933,8 +907,7 @@
     border: 2px solid transparent;
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .07);
     transition: transform .12s;
-    /* 渐变只画在内框里，别漏到 2px 透明边框上 ——
-       否则圆角处会露出两道深浅不一的三角"脏边"（选中态因为边框不透明反而没这问题） */
+    /* 渐变只画在内框，别漏到 2px 透明边框上，否则圆角处会露两道三角脏边 */
     background-clip: padding-box;
   }
   .theme-pop .swatch.vf {
@@ -966,7 +939,7 @@
     border-color: var(--primary);
     color: var(--primary);
   }
-  /* 键盘聚焦环与选项按钮同款（原来明暗键只有浏览器默认的 3px 黑框） */
+  /* 键盘聚焦环与选项按钮同款 */
   .theme-pop .modebtn:focus-visible { box-shadow: 0 0 0 3px var(--ring); outline: none; }
 
   /* ---------- 页面标题条（每屏一个，给页面一个"顶"） ---------- */
@@ -991,9 +964,7 @@
     color: var(--text-3);
     line-height: 1.5;
   }
-  /* 统计读数：没有胶囊外壳，只靠留白分组；层级完全交给字号差
-     （数字 13.5 / 600，标签 11 / 400）。数字不再压到 14.5/700——
-     在 11 号标签旁边那样会显得"喊"，和页面标题抢注意力 */
+  /* 统计读数不套胶囊，只靠留白分组：数字 13.5/600、标签 11/400，不靠加粗放大抢眼 */
   .ph-chips { display: flex; align-items: baseline; gap: 26px; flex-wrap: wrap; }
   .ph-chip {
     display: inline-flex;
@@ -1021,8 +992,7 @@
     font-variant-numeric: tabular-nums;
     letter-spacing: -.015em;
   }
-  /* 字节数这类"读数"（774 B）：数字不加粗不放大，整条和说明文字同一层级，
-     否则一个孤零零的 "1" 顶着 700 字重、14 号字，比旁边的话还抢眼 */
+  /* 字节数这类读数与说明文字同层级，别用 700 字重压过旁边的话 */
   .ph-chip.is-plain b {
     font-size: 12px;
     font-weight: 500;
@@ -1042,7 +1012,7 @@
   .main {
     max-width: 1180px;
     padding: 24px 24px 48px;
-    /* 内容不满一屏时，页脚也贴住视口底部 */
+    
     display: flex;
     flex-direction: column;
     min-height: calc(100vh - 56px);
@@ -1073,9 +1043,11 @@
     background: var(--primary);
   }
   .card-title > :last-child { margin-left: auto; }
-  /* 快速查询 / 表价分类这类"标题行带控件"的，保留横向间距 */
+  
   .quick-query-title, .rate-tabs-title { gap: 8px; }
   .quick-query-title > :last-child, .rate-tabs-title > :last-child { margin-left: 0; }
+  /* 这两行自带 gap:8，竖条若再留 margin-right 会叠成 16px（普通卡片 8–9px），文字看着像多个空格 */
+  .card-title.quick-query-title::before, .card-title.rate-tabs-title::before { margin-right: 0; }
 
   /* ---------- 表格 ---------- */
   th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); }
@@ -1092,17 +1064,11 @@
   tbody tr:last-child td { border-bottom: none; }
 
   /* ---------- 报价记录：固定列宽网格 ---------- */
-  /* auto 布局会把多余宽度按内容比例摊给各列，"件数/重量/体积"和"客户/备注"
-     被撑得很宽，金额三列反倒挤在一起——列间距就忽远忽近了。
-     改成固定网格：紧凑列给死宽度，只让"客户/备注"吃掉剩余空间。
-     注意必须限定在桌面断点内：手机端表格会变成卡片流，
-     这里若全局生效，block 化的 tbody 仍会被列宽算法挤成一条条窄栏 */
+  /* 固定网格而非 auto：auto 会把多余宽度按内容比例摊给各列，造成列间距忽远忽近；紧凑列给死宽，只让「客户/备注」吃剩余 */
   #listCard { overflow: hidden; }
   @media (min-width: 721px) {
     #listTable { table-layout: fixed; width: 100%; }
-    /* 用百分比而不是固定 px：窗口从 1440 缩到 900 时整列等比收窄，
-       不会出现"到了某个断点列宽突然跳一下"的观感。
-       前面 8 列合计 76.5%，剩下的留给"客户/备注" */
+    /* 列宽用百分比：窗口 1440→900 时整列等比收窄，不会在断点突然跳变；前 8 列合计 76.5% */
     #listTable col.c-date  { width: 8%; }
     #listTable col.c-dest  { width: 7.6%; }
     #listTable col.c-qty   { width: 13.4%; }
@@ -1111,14 +1077,12 @@
     #listTable col.c-outer { width: 10%; }
     #listTable col.c-sell  { width: 10%; }
     #listTable col.c-act   { width: 10.4%; }
-    /* 列内一律顶部对齐：两行的"表价"会把单行的"卖价"挤到垂直居中，
-       三个价钱的数字就不在同一水平线上了 */
+    /* 列内一律顶部对齐，否则两行的「表价」会把单行的「卖价」挤到垂直居中，三个价钱不在一水平线 */
     #listBody td { vertical-align: top; }
     #listBody td[data-label="客户/备注"],
     #listBody td[data-label="件数/重量/体积"] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   }
-  /* 表价/外配的第二行（航司·中转 / 供应商）：单行、超长省略。
-     之前是块级溢出的，"LH · 直飞"比列宽还宽，直接顶到隔壁列去，看着像没对齐 */
+  /* 表价 / 外配第二行单行省略，避免「LH · 直飞」超出列宽顶到隔壁列 */
   #listBody .cell-sub {
     display: block;
     margin-top: 1px;
@@ -1130,15 +1094,13 @@
     text-overflow: ellipsis;
   }
   @media (max-width: 720px) {
-    /* 手机卡片里第二行改成行内接排，别占满整行 */
+    
     #listBody .cell-sub { display: inline; margin-left: 6px; }
   }
-  /* 空值占位：原来用 .tag 胶囊，"-"被撑成一个淡淡的小圆点飘在列中间。
-     改成普通短横，跟着列右边缘走，和上面的金额同一条竖线 */
+  /* 空值占位用普通短横，跟着列右缘走；原来用 .tag 胶囊会飘成一个淡圆点 */
   #listBody .cell-dash { color: var(--text-3); opacity: .5; }
 
-  /* 1000 出头的窗口：百分比会算出 69px 的"操作"列，"详情管理 ›" 被裁掉一半，
-     这一段改回 px 小宽度，保证按钮完整 */
+  /* 1000px 出头的窗口百分比会把「操作」列算成 69px，裁掉半个「详情管理 ›」，这段改回 px */
   @media (min-width: 721px) and (max-width: 1060px) {
     #listTable col.c-date  { width: 72px; }
     #listTable col.c-dest  { width: 68px; }
@@ -1155,10 +1117,9 @@
     #listTable { min-width: 800px; }
   }
   @media (min-width: 721px) {
-    /* 斑马纹 + 悬停：密集数据靠这两招提升可扫读性 */
     .mobile-cards tbody tr:nth-child(even) td { background: var(--row-alt); }
     .mobile-cards tbody tr:hover td { background: var(--row-hover); }
-    /* 报价记录：金额列右对齐，数字对齐才好比价 */
+    
     #view-list .mobile-cards th:nth-child(4),
     #view-list .mobile-cards th:nth-child(6),
     #view-list .mobile-cards th:nth-child(7),
@@ -1171,9 +1132,9 @@
     #listBody td[data-label="操作"] { text-align: right; }
     #listBody td[data-label="表价"] span.adopted-price,
     #listBody td[data-label="卖价"] b { font-size: 13.5px; letter-spacing: -.01em; }
-    /* 报价记录筛选条：搜索框优先占宽，两个下拉收窄 */
+    
     #view-list .row-3 { grid-template-columns: 1.5fr 1fr 1fr; }
-    /* 表价管理：操作按钮组贴右 */
+    
     #rateListBody td[data-label="操作"],
     .archive-table th:last-child,
     .archive-table td[data-label="操作"] { text-align: right; }
@@ -1182,8 +1143,7 @@
   .cc-table tr:last-child td { border-bottom: none; }
 
   /* ---------- 表单控件 ---------- */
-  /* select 原生下拉的可视行高更"胖"，同字号看着比输入框大一号，
-     压到 13.5px 与 14px 的输入框视觉齐平 */
+  /* select 原生下拉看着比输入框大半号，压到 13.5px 与 14px 输入框视觉齐平 */
   select, select option { font-size: 13.5px; }
   textarea, input, select {
     height: 36px;
@@ -1198,17 +1158,11 @@
     padding: 11px 13px;
     line-height: 1.6;
   }
-  /* 单选/复选不是文本框，不能继承 36px 高 + 11px 内边距，
-     否则 13×36 的方框套上圆形外观就成了椭圆 */
+  /* 单选 / 复选不是文本框，不能继承 36px 高 + 11px 内边距，否则圆形外观会拉成椭圆 */
   input[type=radio], input[type=checkbox] {
     width: auto; height: auto; min-height: 0; padding: 0;
   }
-  /* select 必须排在 input 后面，否则 height/padding 会被上面那条盖掉。
-     根因：汉字 16px 时行盒就有 21px，而 36px 高 + 上下各 8px 内边距
-     只剩 18px 给文字——上下各被削掉 1.5px，这就是"字显示不全"。
-     上下内边距压到 5px，内容区 24px，行盒 21.6px 也装得下；
-     右侧留 32px 给原生箭头，长选项不会钻到箭头底下。
-     高度不写死：auto + min-height，跟随字号变化自适应。 */
+  /* select 必须排在 input 后面，否则 height/padding 会被上面那条盖掉（汉字 16px 行盒 21px，36 高只剩 7px 余量） */
   select {
     height: auto;
     min-height: 36px;
@@ -1227,9 +1181,7 @@
   .field label { font-size: 11.5px; letter-spacing: .01em; margin-bottom: 5px; }
 
   /* ---------- 按钮 ---------- */
-  /* 关键：<button> 的 UA 默认字体是 Arial，中文会回退到另一套字形，
-     结果按钮里的字比正文明显大一圈，"导出CSV" 这种中英混排还会裂出一道空挡。
-     统一继承全站字体即可。 */
+  /* button 的 UA 字体是 Arial，中文会回退成另一套字形显得大一圈，统一继承全站字体即可 */
   button, .btn { font-family: inherit; }
   .btn {
     padding: 6px 13px;
@@ -1246,15 +1198,14 @@
     .btn-ghost:hover { background: var(--row-hover); color: var(--text); border-color: var(--text-3); }
   }
   .btn-ghost { background: var(--field); border-color: var(--border); }
-  /* 表格行内的操作按钮：静止时是"深色文字 + 箭头"（读起来像可点的链接，
-     而不是禁用态），悬停整行才浮出按钮边框，避免每行都是一个小方块 */
+  /* 行内操作按钮静止时是深色文字 + 箭头，悬停整行才浮出边框，避免每行都是小方块 */
   .mobile-cards td .btn-ghost {
     background: transparent;
     border-color: transparent;
     color: var(--text);
     font-weight: 500;
   }
-  /* "详情管理"给个箭头，明确它是可点的入口 */
+  
   #listBody td[data-label="操作"] .btn-ghost::after {
     content: "›";
     margin-left: 3px;
@@ -1293,13 +1244,12 @@
     text-align: right;
     padding: 10px 12px;
     font-variant-numeric: tabular-nums;
-    /* 结果列始终右对齐，形成一条竖向读数带，扫读时不用来回找 */
+    
   }
   .cc-table td.result:empty::after { content: "-"; }
   .cc-table input { text-align: right; }
   .cc-table td:nth-child(2) input { text-align: left; }
-  /* 选项按钮与 .btn 家族保持同一套尺寸/圆角；选中态直接对齐 .btn-primary
-     （实心主色 + --on-primary 文字），和卡片里"解析""计算总体积"是同一个按钮语言 */
+  /* 选项按钮与 .btn 同尺寸同圆角，选中态直接对齐 .btn-primary，保持同一套按钮语言 */
   @media (hover: hover) {
     .option-group label:hover { border-color: var(--text-3); color: var(--text); background: var(--row-hover); }
   }
@@ -1318,14 +1268,12 @@
 
   /* ---------- 后台管理 ---------- */
   #view-data .card > p { max-width: 76ch; line-height: 1.7; font-size: 12.5px; }
-  /* 这行只是"读数字"，不靠加粗抢戏——一个孤零零的 1 顶着 700 字重要比满屏文字还显眼 */
+  
   #retentionStatus b { font-weight: 500; }
-  /* 和输入框/下拉并排的按钮，高度对齐 36px，避免一行里高低不齐
-     （覆盖：后台管理、快速查询、详情弹窗里外配/卖价的保存键） */
+  /* 与输入框并排的按钮对齐 36px（覆盖后台管理、快速查询、弹窗保存键） */
   #btnSaveSync, #btnCloudSync, #btnRunRetention,
   #btnQuickSearch, .price-edit .btn { height: 36px; padding: 0 14px; }
-  /* 下拉：width:auto 按最长选项撑开，永远不会截字；
-     字号 13 与卡片正文齐平（原来 13.5 比旁边的"立即清理"按钮大一号，看着像放大了） */
+  /* 下拉 width:auto 按最长选项撑开不截字；字号 13 与卡片正文齐平 */
   #syncBackend, #retentionDays {
     width: auto;
     min-width: 0;
@@ -1333,36 +1281,25 @@
     padding: 7px 32px 7px 11px;
     font-size: 13px;
   }
-  /* 账号行：桌面端保持原样——用户名、密码、登录、云端同步并排一行。
-     只有手机端才拆成「用户名 + 密码」一行、「登录 + 云端同步」一行（见 @media 720）。
-     实现上两层容器 .sync-row 在桌面用 display:contents 变"透明"，
-     子控件直接参与外层 flex，排布与改动前逐像素一致；
-     手机上再让它们变回真实盒子，各占一行。 */
+  /* 账号行桌面端一行并排；只有手机端才拆两行（.sync-row 在桌面用 display:contents 变透明） */
   #syncAccountRow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   #syncAccountRow .sync-row { display: contents; }
   #syncAccountRow .sync-row input { flex: 1 1 110px; min-width: 90px; }
 
-  /* 后台管理四个控件统一：两个下拉 + 两个输入框，统一 230×36。
-     桌面端输入框原来是 flex 撑满的，1440 宽时被拉到 465px，“用户名”三个字
-     躺在半屏空白里，和旁边 156px 的下拉框完全不成比例；固定 230 后与下拉同宽，
-     左侧对齐成一条整齐的表单列。
-     定 230 而不是 240 的原因：桌面最窄档（721px）内容宽 627，
-     2×240 + 登录 54 + 云端同步 78 + 三个 8px 间距 = 636 会挤到第二行；
-     230 时 616，留 11px 余量，仍是一行（flex 在 wrap 容器里不会先缩后换行）。 */
+  /* 后台四控件统一 230×36：输入框原来 flex 撑满会被拉到 465px，与旁边 156 的下拉不成比例 */
 
-  /* 自定义云端地址框的基础尺寸（原来写在这条 input 的内联样式里；
-     手机端与桌面窄屏都用它，桌面宽屏由下面的媒体查询收紧到 230） */
+  /* 自定义云端地址框基础尺寸（桌面宽屏由下面的媒体查询收紧到 230） */
   #syncWorkerUrl { flex: 1 1 240px; min-width: 150px; }
   @media (min-width: 721px) {
     #syncBackend, #retentionDays, #syncWorkerUrl,
     #syncUsername, #syncPassword { width: 230px; height: 36px; }
     #syncAccountRow .sync-row input { flex: 0 0 230px; }
-    /* 自定义云端地址框：原来内联 flex:1 1 240 会拉到上千像素，与 230 的下拉并排很割裂 */
+    
     #syncWorkerUrl { flex: 0 0 230px; }
-    /* select 高度固定后去掉上下内边距，文字仍由浏览器垂直居中，避免被裁 */
+    /* select 高度固定后去掉上下内边距，文字由浏览器垂直居中，避免被裁 */
     #syncBackend, #retentionDays { padding-top: 0; padding-bottom: 0; }
   }
-  /* 表价表最后一列表头跟随按钮右对齐，避免"操作"两字与按钮之间空一大段 */
+  
   #rateListWrap > table.mobile-cards th:last-child { text-align: right; }
 
   /* ---------- 表价行内操作：默认是"彩色文字"，悬停才变成按钮 ---------- */
@@ -1478,8 +1415,7 @@
   @media (hover: hover) {
     .modal-close:hover { background: var(--row-hover); color: var(--text); }
   }
-  /* 遮罩不再做 backdrop-filter 模糊：iOS 上它是"背景样本被缓存、弹窗关闭后残留一条模糊带"
-     的头号来源，而 2px 模糊压在这层 50% 黑底下几乎看不出来，去掉换 0.5 的实心度，观感一致 */
+  /* 遮罩不做 backdrop-filter：iOS 上它缓存背景样本，关弹窗后残留一条模糊带；2px 模糊压在 50% 黑底下本来也看不出来 */
   .modal-mask { background: rgba(10, 14, 22, .5); }
   .calc-box { border-radius: var(--radius-sm); }
 
@@ -1496,21 +1432,10 @@
 
   /* ---------- 移动端：精修层让位给原有紧凑布局 ---------- */
   @media (max-width: 720px) {
-    /* ── v5.0：顶部模糊带回溯到根因 ──────────────────────────────────────
-       初始正式版（v4.4 及以前）手机端 .topbar 沿用基础样式的 position: sticky +
-       不透明底色，Safari 26 能直接采样到顶栏色，从不出现顶部模糊带。
-       v4.5 的精修层为了给 .tb-actions 做绝对定位，把手机端 .topbar 改成
-       position: relative，顶部从此没有任何"贴边 + 整宽 + 不透明"的元素可采样，
-       Safari 就在顶部压一层背景模糊（品牌行发毛，内容滑进去一起糊，转屏才恢复）。
-       v4.7 把 body::before（整宽 fixed 半透明渐变）改 absolute、v4.9 加 10px 实心条，
-       都只是绕——10px 够不到状态栏高度，半透明渐变反而可能被当成采样对象。
-       正解是回到初始版：顶栏 sticky（sticky 本身是定位元素，.tb-actions 的
-       absolute 包含块不变），并把这层整宽半透明光晕在手机上关掉。 */
+    /* 手机端 .topbar 必须 sticky（不能 relative）：Safari 26 从「贴边 + 整宽 + 不透明」的元素取顶栏色，找不到就压一层模糊带。body::before 那层整宽半透明光晕在手机上关掉，免得被当成采样对象 */
     .topbar { top: 0; z-index: 10; }
     body::before { display: none; }
-    /* 手机端回到"两行"结构：品牌行 48px + Tab 行，右侧图标绝对定位在品牌行内。
-       position 必须是 sticky（不能是 relative）：顶部需要一个贴边整宽不透明的块，
-       Safari 26 才肯用它当顶栏取色源，否则会压模糊带。 */
+    /* 手机端两行结构：品牌行 48px + Tab 行，右侧图标绝对定位在品牌行内 */
     .topbar {
       height: auto;
       flex-wrap: wrap;
@@ -1574,17 +1499,14 @@
     th, td { padding-left: 10px; padding-right: 10px; }
   }
 
-  /* ===== 按钮规格统一（最终值，覆盖上方各段历史尺寸） =====
-     桌面三档：紧凑 28（表格行内 / btn-mini）· 常规 32（.btn / 图标按钮 / 选项按钮）
-               · 表单同行 36（和 36px 的 input/select 并排时）
-     手机两档：紧凑 32 · 其余 42
-     做法上只改「高度 + 圆角 + 字重」，左右内边距与字号一概不动 ——
-     按钮宽度因此几乎不变，桌面与手机的换行点保持原样。 */
+  /* ===== 按钮规格（最终值）=====
+     桌面三档：紧凑 28（表格行内）· 常规 32（.btn / 图标按钮 / 选项按钮）· 表单同行 36（与 36px input/select 并排）
+     手机两档：紧凑 32 · 其余 42。只改「高度 + 圆角 + 字重」，内边距与字号不动，换行点保持不变。 */
   .btn {
     height: 32px;
     padding-top: 0;
     padding-bottom: 0;
-    border: 1px solid transparent;   /* 实心与描边两种按钮占同一尺寸 */
+    border: 1px solid transparent;   
     border-radius: 8px;
     font-weight: 550;
     line-height: 1;
@@ -1592,19 +1514,17 @@
   .btn-ghost { border-color: var(--border); }
   .btn-sm { height: 28px; border-radius: 8px; }
   .btn-mini { height: 28px; padding-top: 0; padding-bottom: 0; border-radius: 8px; }
-  /* 和输入框、下拉框并排的按钮：与 36px 的控件齐平（原来散在 4 个 id 上） */
+  /* 和输入框、下拉并排的按钮与 36px 控件齐平 */
   #btnSaveSync, #btnCloudSync, #btnRunRetention,
   #btnQuickSearch, .price-edit .btn { height: 36px; }
-  /* 详情弹窗里"外配 / 卖价"行：保存键紧贴 36px 输入框，跟着一起走，
-     否则一行里输入框 36、按钮 28，看着像按钮矮了一截 */
+  /* 弹窗外配 / 卖价行：保存键跟着 36px 输入框走，否则一行里按钮矮一截 */
   #btnSaveOuter, #btnSaveCustPrice { height: 36px; }
-  /* 表格行内的操作按钮再紧凑一档，别把每一行都撑高 */
+  
   .mobile-cards td .btn-ghost { height: 28px; }
-  /* 卡片里的独立动作按钮（不与表单项同行）走常规 32 档：
-     28 只留给表格 / 弹窗行内的紧凑按钮，避免同一页出现"矮一截"的方块 */
+  /* 卡片内独立动作按钮走常规 32 档；28 只留给表格行 / 弹窗行内的紧凑按钮 */
   #btnExport, #btnImport, #btnExportCSV, #btnWipe,
   #ccAddDim, #ccCalcVol { height: 32px; }
-  /* 弹窗底部是"主要动作"，不跟表格行内的小按钮同一档 */
+  
   #btnDetailToCost, #btnDelInq { height: 32px; }
 
   /* 顶栏图标按钮、标签：同一高度与圆角，避免 32/34、8/9 混用 */
@@ -1612,7 +1532,7 @@
     width: 32px; height: 32px; border-radius: 8px;
   }
   .tab { border-radius: 8px; }
-  /* 选项按钮与 .btn 齐平（原 33px / 圆角 7） */
+  /* 选项按钮与 .btn 齐平 */
   .option-group label { height: 32px; border-radius: 8px; }
 
   @media (max-width: 720px) {
@@ -1627,20 +1547,15 @@
     #ccAddDim, #ccCalcVol { height: 42px; }
     #btnDetailToCost, #btnDelInq { height: 42px; }
     .option-group label { height: 42px; }
-    /* 询价紧凑表格里的操作按钮：原来被 634 行的 height:auto 压成 25px（文字链观感），
-       统一到手机端的紧凑档 32，和其他可点元素同一高度 */
+    /* 询价紧凑表格的操作按钮统一到紧凑档 32（原被 height:auto 压成 25px） */
     tbody.inq-compact td[data-label="操作"] button { height: 32px; padding-top: 0; padding-bottom: 0; }
     /* 手机端标签是"底边线"式导航，不要圆角 */
     .tab { border-radius: 0; }
-    /* 后台管理 · 云同步账号区：手机上四个控件挤一行会被压得很窄，
-       「登录」紧贴密码框、"云端同步"再单独掉到第三行。
-       这里把两层 .sync-row 变回真实盒子：用户名/密码一行，登录/云端同步一行。 */
+    /* 手机端把 .sync-row 变回真实盒子：用户名 / 密码一行，登录 / 云端同步一行 */
     #syncAccountRow { flex-direction: column; align-items: stretch; }
     #syncAccountRow .sync-row { display: flex; align-items: center; gap: 8px; }
     #syncAccountRow .sync-row-actions .btn { flex: 0 0 auto; min-width: 92px; }
-    /* 手机上也要"四件套"一个尺寸：两个下拉与两个输入框都占半行（50% - 半个 8px 间距）
-       且高度统一 36。否则下拉按内容宽度走——"不自动清理"只有 135，
-       与旁边 164 的用户名框对不齐，看着就是没统一。 */
+    /* 手机端四件套统一尺寸：两个下拉与两个输入各占半行、高 36，否则下拉按内容宽走会与相邻输入框差一截 */
     #syncBackend, #retentionDays, #syncWorkerUrl {
       width: calc(50% - 4px); height: 36px; min-width: 0;
       padding-top: 0; padding-bottom: 0; flex: 0 0 calc(50% - 4px);
@@ -2263,10 +2178,7 @@ function _backfillUpdatedAt(list) {
   });
   return list;
 }
-// 墓碑保留 365 天：删除能不能"传遍所有设备"全靠它。
-// 设备离线超过这个期限再上线，它手上的旧记录会被当成新数据合并回来（墓碑已过期清掉，认不出了），
-// 所以期限要盖住"电脑/手机大半年没打开"这种真实情况；一条墓碑约 60 字节，几百条也就几十 KB，
-// 到期仍会清理，不会无限膨胀。注意：这个值和"数据保留 90/180 天"是两码事，调保留期改不了墓碑寿命。
+// 墓碑保留 365 天：「删除」能否传遍所有设备全靠它——设备离线超期再上线，旧记录会被当成新数据合并回来（墓碑已清掉，认不出），所以期限要盖住「半年没打开」这种真实情况
 const TOMB_TTL_MS = 365 * 86400000;
 function pruneOldTombs(tombs) {
   const now = Date.now();
@@ -2809,7 +2721,6 @@ $('btnParse').addEventListener('click', () => {
   if (oldMulti) oldMulti.remove();
 
   if (list.length === 1) {
-    // 单票：走原有界面
     const p = list[0];
     $('fDest').value = p.dest;
     $('fPieces').value = p.pieces;
@@ -2824,7 +2735,6 @@ $('btnParse').addEventListener('click', () => {
     updateRateMatch();
     updateOuterRef();
   } else {
-    // 多票：显示预览表格
     lastMultiParsed = list;
     const card = document.createElement('div');
     card.className = 'card';
@@ -2894,7 +2804,6 @@ $('btnParse').addEventListener('click', () => {
       btn.dataset.busy = '1';
       // 保存后会移除整张卡，1 秒后 btn 已不在 DOM，必须判空
       setTimeout(() => { if (btn) delete btn.dataset.busy; }, 1000);
-      // 读取表格里改后的值
       const rows = card.querySelectorAll('tbody tr');
       const all = loadAll();
       rows.forEach((tr, i) => {
@@ -3093,7 +3002,6 @@ function applyDensityRule(rule, weight, ratio) {
   if (ratio >= 500 && rule.adj[500] !== null) return rule.adj[500];
   return 0;
 }
-// 规则精简备注文案
 function densityRuleNote(rule) {
   if (!rule) return '';
   const parts = [];
@@ -3226,10 +3134,7 @@ function fillWeightMap(val, keys) {
   return o;
 }
 
-// 纯函数：查某票（目的港+毛重+体积）在未过期表价里的最低价（含 LH 联程转运），供单票/多票共用
-// ===== 统一匹配引擎：collectMatches =====
-// 从表价库收集所有匹配项（含直航、LH联程、AA128/JL卡转/GRU转运联动），去重后按价格升序返回。
-// lookupRateFor 取 matches[0]（最低价）用于报价记录算毛利；updateRateMatch 用整个数组渲染。
+// 纯函数：在未过期表价里查某票（目的港 + 毛重 + 体积）的最低价（含 LH 联程转运），单票 / 多票共用
 function collectMatches(dest, weight, volume) {
   const qd = normalizeDest(dest);
   const c = calc(weight, volume);
@@ -3881,7 +3786,6 @@ $('btnToCost').addEventListener('click', () => {
     $('ccTargetUsd').value = '';
   }
   ccRefresh();
-  // 切到成本计算tab
   switchTab('cost');
 });
 
@@ -3924,7 +3828,6 @@ $('btnSave').addEventListener('click', () => {
   saveAll(all);
   updatePageHeads();   // 顶部"今日询价 / 待报价"要跟着变，否则新增后数字还停在旧值
   toast('已保存，现在可以去"询价流水"里填报价');
-  // 清空表单
   $('rawText').value = '';
   $('parsedCard').style.display = 'none';
   $('similarCard').style.display = 'none';
@@ -4244,7 +4147,6 @@ $('btnExport').addEventListener('click', () => {
 $('btnExportCSV').addEventListener('click', () => {
   const csvEsc = v => { const s = (v===null||v===undefined)?'':String(v); return /[",\n]/.test(s)?('"'+s.replace(/"/g,'""')+'"'):s; };
   const today = todayStr();
-  // 1) 报价记录
   const inqRows = loadAll().map(r => {
     const c = calc(r.weight, r.volume);
     return [r.date||'', r.dest||'', r.pieces||'', r.weight||'', r.volume||'', c.chargeW, WEIGHT_LABEL[matchWeightKey(r.weight > 0 ? r.weight : c.chargeW)]||'', r.ratePrice!=null?r.ratePrice:'', r.rateAirline||'', r.outerPrice!=null?r.outerPrice:'', r.outerSupplier||'', r.customerPrice!=null?r.customerPrice:'', r.customer||'', (r.remark||'').replace(/\n/g,' ')].map(csvEsc).join(',');
@@ -4253,7 +4155,7 @@ $('btnExportCSV').addEventListener('click', () => {
   const inqCsv = inqHeader + '\n' + inqRows.join('\n');
   downloadBlob(new Blob(['\ufeff'+inqCsv], {type:'text/csv;charset=utf-8;'}), `报价记录_${today}.csv`);
 
-  // 2) 表价（长表：航司/生效日/目的港/重量档/价格，含比重档）
+  // CSV 导出：报价记录在上，表价长表在下（航司/生效日/目的港/重量档/价格，含比重档）
   const rateRows = [];
   loadRates().forEach(s => {
     const exp = s.expired ? '已过期' : (s.expiry ? '至'+s.expiry : '未设到期');
@@ -4299,7 +4201,6 @@ $('importFile').addEventListener('change', (e) => {
   reader.onload = () => {
     try {
       const data = JSON.parse(reader.result);
-      // 兼容旧格式（纯数组）
       const inquiries = Array.isArray(data) ? data : (data.inquiries || []);
       const rateSheets = data.rateSheets || [];
       const adjustments = data.adjustments || [];
@@ -4334,11 +4235,7 @@ $('btnWipe').addEventListener('click', () => {
   toast('已清空');
 });
 
-// AA 经HNL 目的港池（202612 AA HNL出发.pdf）
-// 值 = 价格归属：US 其他美国本土点 / MXCA 墨西哥·加拿大 / SA 南美直飞与联程
-// HNL 入口：LAX / PHX / ORD / DFW；各入口卡转点已并入对应分类
-// 202612 新增：DFW-北美 DFW-KOA（12/17 起宽体），按 DFW+1段价（解析器 DFW1 组）
-// 南美点单列 SA，不参与"其他美国本土点"价（解析器另有 SKIP_HNL 跳过南美基准价）
+// AA 经 HNL 目的港池（202612 AA HNL出发.pdf）：值 = 价格归属 US / MXCA / SA；入口 LAX / PHX / ORD / DFW
 const AA_HNL_ZONE = {
   'ATL':'US','BDL':'US','BOS':'US','BWI':'US','CLE':'US','CLT':'US','CMH':'US','CVG':'US','DTW':'US','EWR':'US',
   'IAD':'US','ORD':'US','PHL':'US','PIT':'US','RDU':'US','MCO':'US','TPA':'US','DFW':'US','LAS':'US','MIA':'US',
@@ -4361,11 +4258,7 @@ function isUsDest(code) {
   const nm = airportCnAll()[String(code || '').toUpperCase()];
   return !!nm && /^美国[·・]/.test(nm);
 }
-// DL 经HNL 目的港池（202612 DL HNL出发.pdf）
-// 值 = 价格归属：US 其他美国本土点 / CA 加拿大 / SA 中·南美（含加勒比）
-// 入口 ATL/DTW/JFK/LAX/MSP/SLC/SEA 归 US；其中 DTW/MSP/SLC/LAX 走表价首档，解析器单独处理
-// 202612 新增：ATL-POP（12/3 起窄体）
-// 不去（不入池）：ABQ ANC BGI GDL MTY BZE KIN MOB NAS
+// DL 经 HNL 目的港池（202612 DL HNL出发.pdf）：值 = 价格归属 US / CA / SA；入口 ATL/DTW/JFK/LAX/MSP/SLC/SEA 归 US
 const DL_DEST_POOL = {
   'ATL':'US','AUS':'US','BHM':'US','BNA':'US','BOS':'US','BWI':'US','CHS':'US','CLE':'US','CLT':'US','CMH':'US',
   'CVG':'US','DEN':'US','DFW':'US','DTW':'US','ELP':'US','EWR':'US','GSO':'US','GSP':'US','IAD':'US','IAH':'US',
@@ -4471,10 +4364,8 @@ function isFontValidEX(font) {
   if (!font || !font.color) return true; // 无颜色=默认黑色，有效
   const c = font.color;
 
-  // argb 方式
   if (c.argb && typeof c.argb === 'string') {
     const argb = c.argb.toUpperCase();
-    // 去掉可能的FF前缀
     const hex = argb.length === 8 ? argb.slice(2) : argb;
     if (/^[0-9A-F]{6}$/.test(hex)) {
       const r = parseInt(hex.substr(0,2),16);
@@ -4518,9 +4409,7 @@ function extractValidPrice(cell) {
     const n = parseFloat(text);
     return isNaN(n) ? null : n;
   }
-  // 公式/其他对象，取不了
   if (typeof v === 'object') return null;
-  // 普通单元格，整体判断颜色
   if (!isFontValidEX(cell.font)) return null;
   const n = parseFloat(v);
   return isNaN(n) ? null : n;
@@ -4562,7 +4451,6 @@ function matchDensityKey(ratio) {
 }
 const DENSITY_LABEL = { '200+':'1:200+','300+':'1:300+','500+':'1:500+','800+':'1:800+','150-':'1:150-','140-':'1:140-','130-':'1:130-','120-':'1:120-','100-':'1:100-','std':'标准(150-200)',
   '1000+':'1:1000+','400+':'1:400+','250+':'1:250+','flat':'平散货','平散货':'平散货',
-  // UC表价比重档
   'd200':'1:200','d300':'1:300','d400':'1:400','d500':'1:500','d700':'1:700','d800':'1:800','d1000':'1:1000',
   '<1:80':'泡1:80-','<1:100':'泡1:100-','<1:120':'泡1:120-','<1:140':'泡1:140-','<1:150':'泡1:150-','<1:200':'泡1:200-','<1:250':'泡1:250-','<1:300':'泡1:300-',
   '1:100+':'重1:100+','1:120+':'重1:120+','1:140+':'重1:140+','1:150+':'重1:150+','1:200+':'重1:200+','1:250+':'重1:250+','1:300+':'重1:300+','1:400+':'重1:400+','1:500+':'重1:500+','1:800+':'重1:800+','1:1000+':'重1:1000+',
@@ -4704,10 +4592,7 @@ function stripViaNRT(s) {
   return (s || '').replace(/[（(]\s*VIA\s+NRT\s*[)）]/gi, '').replace(/[()（）]/g, '').replace(/\s+/g, ' ').trim();
 }
 
-// 经HND（上海AA）特有：上海AA 所有目的港都经 HND 转飞、不存在直航。
-// 同一目的港同时存在"纯直航"行和"via NRT"行时，纯直航（无 via NRT）行的价格无效（滤除），
-// 只保留 via NRT 行；归一 dest（去 via NRT）并把 45/100/300 各档合并成一行。
-// 仅当某目的港只有纯直航（无 via NRT 行）时才保留直航价格（如 BZE/LPB/VVI）。
+// 上海 AA 经 HND 特有：不存在直航；同一目的港同时有纯直航行与 via NRT 行时，纯直航价无效（滤除），只留 via NRT
 function mergeHNDRows(rows) {
   // 经HND（上海AA）：同一目的港（三字码，去 via NRT 后缀）的"直航行 + viaNRT 行"合并为一行，
   // 45/100/300 各档取有效值合并显示；目的港只显示三字码。
@@ -4759,7 +4644,6 @@ function parseUCRateSheet(worksheet) {
     grid.push(rowData);
   }
 
-  // 找表头行
   let headerIdx = -1, col = {};
   for (let i = 0; i < Math.min(grid.length, 20); i++) {
     const r = grid[i].map(c => c.toUpperCase());
@@ -4857,7 +4741,6 @@ function parseUCRateSheet(worksheet) {
     allRows.push({ dest: lastDest, destName: lastDestName, gateway, spot, routing: col.routing !== undefined ? row[col.routing] : '', flight: col.flight !== undefined ? row[col.flight] : '' });
   }
 
-  // 判断spot格式
   const isDirectPrice = s => /^\d+(?:\.\d+)?(?:\s*\/\s*swap\s*space\s*\d+(?:\.\d+)?)?$/i.test(s.trim());
   const isHubAdd = s => /^[A-Z]{3}(?:\s*\/\s*[A-Z]{3})?\s*\+\s*\d+(?:\.\d+)?\s*cny\/K/i.test(s.trim());
 
@@ -4894,10 +4777,7 @@ function parseUCRateSheet(worksheet) {
     baseRemark.push('spot:' + r.spot);
     if (r.flight) baseRemark.push(r.flight);
 
-    // 根据中转点修正routing：
-    // - MIA中转→PVG-LAX-MIA-XXX
-    // - LAX中转且原路径PVG-MIA→PVG-LAX-XXX
-    // - 经SCL/GRU/LIM中转且原路径含多Gateway（PVG-AKL/LAX/JFK-SCL-XXX）→按中转点分别显示
+    // 按中转点修正 routing：MIA → PVG-LAX-MIA-XXX；LAX 且原路径 PVG-MIA → PVG-LAX-XXX；SCL/GRU/LIM 多 Gateway → 归一到单入口
     const fixRouting = (transit) => {
       if (!r.routing) return '';
       let rt = r.routing.trim();
@@ -5136,7 +5016,6 @@ function parseUCTextUpdate(text) {
   };
 
   lines.forEach((line, idx) => {
-    // 第一行：日期和基准
     if (idx === 0) {
       const dm = line.match(/(\d{1,2}[A-Za-z]{3}\d{2})/);
       if (dm) result.date = parseDate(dm[1]);
@@ -5611,7 +5490,6 @@ async function parseRateSheetToRowsEX(worksheet, transit) {
     grid.push(rowData);
   }
 
-  // 取单元格文本值
   function cellText(cell) {
     if (!cell || cell.value === null || cell.value === undefined) return '';
     if (typeof cell.value === 'object' && cell.value.richText) {
@@ -5662,10 +5540,7 @@ async function parseRateSheetToRowsEX(worksheet, transit) {
     if (!isLhNewLayout && (!rawDest || /^(TOTAL|合计|小计)/i.test(rawDest))) continue;
     if (isLhNewLayout && !rawDest && !densityRaw) continue;
 
-    // 识别比重行：DESTINATION 是比重标签（泡档 / 重档 / 平档）
-    // 泡档：<1:80、≤1:80、1:80（裸泡档）、1:150-（旧格式）
-    // 重档：≥1:200、>1:200、1:200+（旧格式）
-    // 平档：平散货 / 平货
+    // 识别比重行：DESTINATION 是泡档（<1:80、≤1:80、1:80、1:150-）/ 重档（≥1:200、>1:200、1:200+）/ 平档（平散货）
     let densityInfo = null;
     {
       let m;
@@ -5855,7 +5730,6 @@ async function parseRateSheetToRowsEX(worksheet, transit) {
 
 let parsedRows = null; // 预览缓存
 
-// Excel 导入
 // ExcelJS 懒加载：首屏不加载 900KB，点导入时才拉
 function ensureExcelJS() {
   if (window.ExcelJS) return Promise.resolve();
@@ -5886,7 +5760,6 @@ $('btnImportExcel').addEventListener('click', async () => {
   $('excelFile').click();
 });
 
-// 手动新增表价
 // 切主面板：识别文字表价 / 转运费（默认收起；再点当前按钮收起）
 let activePane = null;
 function switchPane(p) {
@@ -6081,7 +5954,6 @@ $('btnSaveRate').addEventListener('click', () => {
     // 表级比重减价规则解析（上海AA经HND：≥300kg 重货 1:500−1 / 1:1000−2）
     const dRule = parseDensityRule(sheet.remark);
     if (dRule) sheet.densityRule = dRule;
-    // UC基准表价标记
     if (isUCBase) sheet.ucBase = true;
     // 该中转点表若带自定义比重阶梯（如 AA128 的 1:200+ / LH 的平散货），提升到表级供匹配
     if (gRows[0] && gRows[0]._densityDef && gRows[0]._densityDef.length) {
@@ -6105,7 +5977,6 @@ $('btnSaveRate').addEventListener('click', () => {
   renderRateList();
 });
 
-// 牌价列表
 let _rateCategory = 'all';
 function classifyRate(s) {
   const al = (s.airline || '').toUpperCase();
@@ -6277,7 +6148,6 @@ $('expiredRateToggle').addEventListener('click', () => {
   renderExpiredArchive(cur);
 });
 
-// 表价分类标签切换
 document.querySelectorAll('.rate-cat-tab').forEach(btn => {
   btn.addEventListener('click', () => {
     _rateCategory = btn.dataset.cat;
@@ -6336,11 +6206,7 @@ function getLHTransferFee(dest) {
   return f !== undefined ? { fee: f, hub: LH_TRANSFER_FEES.hub } : null;
 }
 
-// Y8（金鹏航空 Suparna）AMS 卡车转运池：AMS 主表价 + 公布运价/kg（最低收费兜底）。
-// 数据来源：2024卡车转运表.pdf（Walllenborn 承运，生效 2024-08-01）。
-// 字段：min=最低收费 RMB/票；rate=公布运价 RMB/kg；truck=整车费用 RMB/辆。
-// 激活条件：仅当库中存在航司=Y8 且中转点=AMS 的主表价时，目的港命中本池才叠加；
-//          主表未导入前本常量只作数据备查，不参与匹配。整车/特种货另议，不在自动计算内。
+// Y8（金鹏）AMS 卡车转运池：AMS 主表价 + 公布运价/kg 作最低收费兜底；来源 2024卡车转运表.pdf（Walllenborn，2024-08-01 生效）
 const Y8_AMS_TRUCKING = {
   hub: 'AMS', airline: 'Y8',
   rows: [
@@ -6384,7 +6250,6 @@ function _transferLines(g) {
 function renderTransferList() {
   const box = $('transferList');
   if (!box) return;
-  // 按钮高亮
   const btnLH = $('btnTransferLH'), btnY8 = $('btnTransferY8');
   if (btnLH && btnY8) {
     const on = 'background:var(--accent);color:var(--on-accent)';
@@ -6400,7 +6265,6 @@ function renderTransferList() {
     </div>`;
     return;
   }
-  // LH（默认）
   const g = {};
   Object.keys(LH_TRANSFER_FEES.fees).forEach(d => { const f = LH_TRANSFER_FEES.fees[d]; (g[f] = g[f] || []).push(d); });
   const direct = [];
@@ -6408,7 +6272,6 @@ function renderTransferList() {
   if (direct.length) g[0] = Array.from(new Set([...direct, ...(g[0] || [])]));
   box.innerHTML = _transferLines(g);
 }
-// 转运费按钮切换
 if ($('btnTransferLH')) $('btnTransferLH').addEventListener('click', () => { activeTransfer = 'LH'; renderTransferList(); });
 if ($('btnTransferY8')) $('btnTransferY8').addEventListener('click', () => { activeTransfer = 'Y8'; renderTransferList(); });
 $('btnAddAdj').addEventListener('click', () => {
@@ -6707,12 +6570,7 @@ function parseSmallRule(t) {
   const noSmallAbove = densGateM ? +densGateM[1] : 0;
   return { kg, cbm, cut, mode, rules, noSmallAbove };
 }
-// 服务段动态识别（1-2天 / 3-4天 / 1-3天 / 5-7天 等）；主价 = 最后一段（慢服务）；variants = 各服务段 散货/托盘
-// 无 "X-Y天" 段标签时按单段解析；目的港排除出发港（PVG 等）取价格块前的三字码
-// ===== 策略模式：文字表价 parser 拆分 =====
-// 每个 parser 独立成函数，入参 (text, rawText, ctx)，返回 {dest,date,ok,rows} 或 null。
-// ctx 由主入口统一提取：{ dest, date, isUnified, smallRuleParsed }。
-// 新增航司文字版：写一个 parseXXX 函数 → push 到 UNIFIED_TEXT_PARSERS 数组即可，不动主流程。
+// 服务段动态识别（1-2天 / 3-4天 / 1-5天…）：主价 = 最后一段（慢服务），variants 按段拆散货 / 托盘；无「X-Y天」标签时按单段解析，目的港排除出发港（PVG 等）
 
 // DL 经HNL 分组报价格式（裸运费）
 function parseDLBareRate(text, rawText, ctx) {
@@ -7122,7 +6980,6 @@ function parseUnifiedMain(text, rawText, ctx) {
     const dateMatch = afterKw.match(/\d{1,2}月\d{1,2}号/);
     let labelRaw = '';
     if (dateMatch) {
-      // 从日期后面提取label
       labelRaw = afterKw.slice(dateMatch.index + dateMatch[0].length).trim();
     } else {
       // 没有日期，取最后一个价格数字后面的内容
@@ -7609,14 +7466,11 @@ $('btnUCTextUpdate').addEventListener('click', () => {
     const ucSheets = allRates.filter(s => s.ucBase);
     if (!ucSheets.length) { toast('未找到已导入的UC基准表价，请先导入基准Excel'); return; }
 
-    // 合并所有UC表价的行
     let baseRows = [];
     ucSheets.forEach(s => { baseRows = baseRows.concat(s.rows || []); });
 
-    // 应用文字版更新
     const updatedRows = applyUCTextUpdate(baseRows, update);
 
-    // 按中转点分组
     const groups = {};
     updatedRows.forEach(r => {
       const t = r.transit || '';
@@ -7624,7 +7478,6 @@ $('btnUCTextUpdate').addEventListener('click', () => {
       groups[t].push(r);
     });
 
-    // 生成预览
     let previewHtml = `<div style="font-size:13px;color:var(--green)">✔ UC文字版更新解析成功（生效 ${update.date}${update.baseDate?'，基准 '+update.baseDate:''}）</div>`;
     previewHtml += `<div style="font-size:12.5px;color:var(--text-2);margin-top:4px">枢纽港更新：${Object.keys(update.hubs).join('、') || '无'}</div>`;
     if (Object.keys(update.miaAdjMap || {}).length) {
@@ -7640,10 +7493,8 @@ $('btnUCTextUpdate').addEventListener('click', () => {
     if (update.remarks.length) previewHtml += `<div style="font-size:12px;color:var(--text-3);margin-top:4px">备注：${update.remarks.join('；')}</div>`;
     previewHtml += `<div style="font-size:12.5px;margin-top:8px">将生成 ${Object.keys(groups).length} 张表价（中转点：${Object.keys(groups).join('、')}）</div>`;
 
-    // 确认后保存
     if (!confirm(`确认应用UC文字版更新？\n生效日期：${update.date}\n生成表价：${Object.keys(groups).length}张（中转点：${Object.keys(groups).join('、')}）\n将作为新表价保存，原基准表价保留。`)) return;
 
-    // 保存新表价
     const newSheets = Object.keys(groups).map(t => {
       const rows = groups[t];
       // 从行中提取densityDef作为表级别的比重阶梯
@@ -7984,7 +7835,6 @@ document.querySelectorAll('input[name=ccBilling]').forEach(r => r.addEventListen
 }));
 document.querySelectorAll('input[name=ccBubble]').forEach(r => r.addEventListener('change', ccRefresh));
 
-// 件数尺寸动态行
 $('ccAddDim').addEventListener('click', () => {
   const row = document.createElement('div');
   row.className = 'dim-row';
@@ -8253,7 +8103,6 @@ $('btnRunRetention').addEventListener('click', () => runRetention(true));
   } catch (e) { console.log('清理原文失败:', e); }
 })();
 
-// 初始化
 $('fDate').value = todayStr();
 updateRetentionStatus();
 renderList();
