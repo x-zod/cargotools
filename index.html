@@ -128,8 +128,10 @@
     font-variant-numeric: tabular-nums;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; }
-  /* html 必须有不透明底色：Safari 26 起忽略 theme-color，改用 CSS 取顶栏/底栏颜色，透明会退回白色或在顶部压模糊 */
+  /* body 用 min-height 而不是 height：内容比视口长时 body 要跟着变高，否则滚动到底会露出 html 的底色 */
+  html { height: 100%; }
+  body { min-height: 100%; }
+  /* html 必须有不透明底色：Safari 26 起忽略 theme-color，改用 CSS 取顶栏/底栏颜色，透明会退回白色或在顶部压模糊。这里的 var(--bg) 只解析出浅色，深色由 initTheme 的 apply() 把 body 底色同步过来 */
   html { overflow-y: scroll; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background-color: var(--bg); }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -2070,6 +2072,8 @@
   function apply() {
     document.body.dataset.theme = theme;
     document.body.dataset.mode = mode;
+    // html 的 --bg 只认 :root（浅色），深色值挂在 body 上；不同步的话回弹/滚动到底会露出浅色带
+    document.documentElement.style.backgroundColor = getComputedStyle(document.body).backgroundColor;
     document.querySelectorAll('#themePop .swatch').forEach(el =>
       el.setAttribute('aria-pressed', String(el.dataset.theme === theme)));
     document.querySelectorAll('#themePop .modebtn').forEach(el =>
