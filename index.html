@@ -137,7 +137,9 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
-  html { overflow-y: scroll; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  /* html 必须有不透明底色：Safari 26 起忽略 theme-color，改用 CSS 取顶栏/底栏颜色，
+     html 透明时会退回白色或在顶部压一层模糊 */
+  html { overflow-y: scroll; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background-color: var(--bg); }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
     background: var(--bg);
@@ -1494,18 +1496,27 @@
 
   /* ---------- 移动端：精修层让位给原有紧凑布局 ---------- */
   @media (max-width: 720px) {
-    /* iOS Safari / 微信 WebView：整宽 position:fixed 的装饰层（下面那段顶部光晕）在首屏
-       容易被按低一档分辨率栅格化并一直卡住，表现为顶部一条 48–50px 的带子发虚（品牌行
-       文字和两个圆钮发毛），旋转屏幕才恢复。手机端改成随文档滚动的绝对定位，光晕只在
-       顶部 340px 内可见，观感无差别，但不再有整宽固定层 */
-    body::before { position: absolute; }
-    /* 手机端回到"两行"结构：品牌行 48px + Tab 行，右侧图标绝对定位在品牌行内 */
+    /* ── v5.0：顶部模糊带回溯到根因 ──────────────────────────────────────
+       初始正式版（v4.4 及以前）手机端 .topbar 沿用基础样式的 position: sticky +
+       不透明底色，Safari 26 能直接采样到顶栏色，从不出现顶部模糊带。
+       v4.5 的精修层为了给 .tb-actions 做绝对定位，把手机端 .topbar 改成
+       position: relative，顶部从此没有任何"贴边 + 整宽 + 不透明"的元素可采样，
+       Safari 就在顶部压一层背景模糊（品牌行发毛，内容滑进去一起糊，转屏才恢复）。
+       v4.7 把 body::before（整宽 fixed 半透明渐变）改 absolute、v4.9 加 10px 实心条，
+       都只是绕——10px 够不到状态栏高度，半透明渐变反而可能被当成采样对象。
+       正解是回到初始版：顶栏 sticky（sticky 本身是定位元素，.tb-actions 的
+       absolute 包含块不变），并把这层整宽半透明光晕在手机上关掉。 */
+    .topbar { top: 0; z-index: 10; }
+    body::before { display: none; }
+    /* 手机端回到"两行"结构：品牌行 48px + Tab 行，右侧图标绝对定位在品牌行内。
+       position 必须是 sticky（不能是 relative）：顶部需要一个贴边整宽不透明的块，
+       Safari 26 才肯用它当顶栏取色源，否则会压模糊带。 */
     .topbar {
       height: auto;
       flex-wrap: wrap;
       gap: 0;
       padding: 0;
-      position: relative;
+      position: sticky;
       padding-left: env(safe-area-inset-left);
       padding-right: env(safe-area-inset-right);
     }
