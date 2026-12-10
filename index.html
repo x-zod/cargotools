@@ -1478,10 +1478,19 @@
       min-height: calc(100vh - 96px);
       min-height: calc(100dvh - 96px);
     }
-    .page-head { padding: 0 2px 14px; gap: 10px; }
-    .page-head h1 { font-size: 17px; }
-    .page-head p { font-size: 12px; }
-    .ph-chips { gap: 18px; }
+    /* 手機端統計並到標題右側、副標題獨佔一行，比原佈局少一行；display:contents 讓內層 div 不參與佈局 */
+    .page-head {
+      padding: 0 2px 14px;
+      display: grid;
+      grid-template-columns: minmax(0, auto) auto;
+      align-items: baseline;
+      column-gap: 10px;
+      row-gap: 4px;
+    }
+    .page-head > div:first-child { display: contents; }
+    .page-head h1 { grid-area: 1 / 1; font-size: 17px; }
+    .page-head p { grid-area: 2 / 1 / 3 / -1; margin-top: 0; font-size: 12px; }
+    .page-head .ph-chips { grid-area: 1 / 2; justify-self: end; gap: 10px; }
     .ph-chip { font-size: 10.5px; }
     .ph-chip b { font-size: 13.5px; }
     .card { padding: 15px 14px; }
