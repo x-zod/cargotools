@@ -44,6 +44,8 @@
     --row-hover: #f4f6f9;
     --ring: rgba(0,102,204,.15);
     --glow: rgba(0,102,204,.04);
+    --seg-bg: #e9ebee;
+    --seg-on: #ffffff;
   }
   /* ===== 明暗两套：:root 即浅色，body[data-mode="dark"] 整块覆盖 ===== */
   /* 深色下蓝橙各提一档：#2997ff 是苹果黑底上的链接蓝，#ff9f0a 是系统橙，都为了让文字在黑底站得住 */
@@ -58,6 +60,7 @@
     --shadow-lg: 0 18px 50px rgba(0,0,0,.72);
     --field:#2c2c2e; --thead:#1c1c1e; --row-alt:#161618; --row-hover:#2c2c2e;
     --ring: rgba(41,151,255,.35); --glow: rgba(41,151,255,.06);
+    --seg-bg:#2c2c2e; --seg-on:#3a3a3c;
   }
 
   body[data-mode="dark"] input, body[data-mode="dark"] textarea, body[data-mode="dark"] select,
@@ -1114,6 +1117,34 @@
   }
   /* 空态横线交给伪元素画：不写死内容，才能单独给灰，不至于看起来像一条装饰线 */
   .cc-table td.result:empty::after { content: "-"; color: var(--text-3); font-weight: 500; }
+
+  /* ---------- 成本计算：版式切换（新版=右栏摘要 / 旧版=原来的表格行式） ---------- */
+  /* 两套 DOM 只在成本页内二选一显示；真输入仍是 cc* 那一份，切换只换投影 */
+  #view-cost[data-cv="old"] .cv-new { display: none; }
+  #view-cost[data-cv="new"] .cv-old { display: none; }
+  /* 切换与标题底部对齐：标题是大字号，居中对齐会显得切换悬在半空 */
+  .cv-title { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+  .cv-title .seg { margin-bottom: 0; }
+  /* 两段式：灰轨道 + 浮起的选中片；深浅各一套色，深色下才不会出现白块 */
+  .seg { display: flex; gap: 2px; padding: 2px; background: var(--seg-bg); border-radius: 9px; }
+  .seg-btn {
+    height: 26px; padding: 0 10px; border: none; border-radius: 7px;
+    background: transparent; color: var(--text-2);
+    font-family: inherit; font-size: 12.5px; font-weight: 550; letter-spacing: .01em;
+    cursor: pointer; transition: background .16s ease, color .16s ease;
+  }
+  .seg-btn[aria-pressed="true"] { background: var(--seg-on); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+  .seg-btn:focus-visible { box-shadow: 0 0 0 3px var(--ring); outline: none; }
+  .cv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .cv-f { min-width: 0; }
+  .cv-f label { display: block; font-size: 12px; color: var(--text-2); margin-bottom: 6px; }
+  .sum-dest { font-variant-numeric: tabular-nums; }
+  #cvTotalWrap span { font-size: 12.5px; color: var(--text-3); }
+  @media (max-width: 720px) {
+    .cv-grid { grid-template-columns: 1fr; }
+    .cv-title { gap: 10px; }
+    .seg-btn { padding: 0 8px; }
+  }
   .cc-table input { text-align: right; }
   .cc-table td:nth-child(2) input { text-align: left; }
   /* 选项按钮与 .btn 同尺寸同圆角，选中态直接对齐 .btn-primary，保持同一套按钮语言 */
@@ -1938,25 +1969,34 @@
 </div>
 
 <!-- ============ 视图：成本计算 ============ -->
-<div class="view" id="view-cost">
+<div class="view" id="view-cost" data-cv="new">
   <div class="page-head">
     <div>
-      <h1>成本计算</h1>
+      <div class="cv-title">
+        <h1>成本计算</h1>
+        <div class="seg" role="group" aria-label="切换版式">
+          <button class="seg-btn" data-cv="new" aria-pressed="true" title="新版：双栏，结果常驻右侧">新版</button>
+          <button class="seg-btn" data-cv="old" aria-pressed="false" title="旧版：表格行式，左标签右结果">旧版</button>
+        </div>
+      </div>
       <p>计费重 / 分泡 / 汇率一屏算完，支持按目标售价反算成本</p>
     </div>
   </div>
 
+  <div class="cv-old">
   <div class="card">
     <div class="card-title">基础参数</div>
     <table class="cc-table" style="table-layout:fixed"><colgroup><col style="width:30%"><col style="width:40%"><col style="width:15%"><col style="width:15%"></colgroup>
       <tbody><tr>
         <td>总体积 (m³)</td>
         <td><input id="ccVolume" type="number" step="0.0001" inputmode="decimal" placeholder="直接输入总体积">
+          <div id="ccDimBlock">
           <div id="ccDimContainer"></div>
           <div class="btn-row dim-actions" style="margin-top:8px">
             <button class="btn btn-ghost btn-sm" id="ccDelDim" title="删除最后一行尺寸" disabled>删</button>
             <button class="btn btn-sm" id="ccAddDim" style="background:var(--primary-soft);color:var(--primary)">添加件数尺寸</button>
             <button class="btn btn-primary btn-sm" id="ccCalcVol">计算总体积</button>
+          </div>
           </div>
         </td>
         <td>C.W.计费重</td>
@@ -2028,6 +2068,94 @@
       <tbody><tr><td>总成本 RMB</td><td class="result" id="ccTotalRmb"></td></tr>
       <tr><td>总成本 USD</td><td class="result" id="ccTotalUsd"></td></tr>
     </tbody></table>
+  </div>
+  </div>
+
+  <div class="cv-new">
+    <div class="quick-layout">
+      <div class="ql-input">
+
+        <div class="card">
+          <div class="card-title">货量</div>
+          <div class="cv-grid">
+            <div class="cv-f">
+              <label for="cvVolume">总体积 (m³)</label>
+              <input id="cvVolume" type="number" step="0.0001" inputmode="decimal" placeholder="直接输入总体积">
+            </div>
+            <div class="cv-f">
+              <label for="cvGW">实际重量 G.W. (kg)</label>
+              <input id="cvGW" type="number" step="0.001" inputmode="decimal" placeholder="总实际重量">
+            </div>
+          </div>
+          <div class="cv-dim-slot"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">运输类型 <span>决定体积重换算系数</span></div>
+          <div class="option-group">
+            <label><input type="radio" name="cvBilling" value="0.006" checked><span>大陆 1:167</span></label>
+            <label><input type="radio" name="cvBilling" value="0.007"><span>香港 1:143</span></label>
+            <label><input type="radio" name="cvBilling" value="0.005"><span>快件 1:200</span></label>
+            <label><input type="radio" name="cvBilling" value="0.001"><span>海运 1:1000</span></label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">分泡比例 <span>快件 / 海运不适用</span></div>
+          <div class="option-group opt-5" id="cvBubbleGroup">
+            <label><input type="radio" name="cvBubble" value="0" checked><span>不分泡</span></label>
+            <label><input type="radio" name="cvBubble" value="0.5"><span>55分</span></label>
+            <label><input type="radio" name="cvBubble" value="0.4"><span>46分</span></label>
+            <label><input type="radio" name="cvBubble" value="0.3"><span>37分</span></label>
+            <label><input type="radio" name="cvBubble" value="0.2"><span>28分</span></label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">价格 <span>成本与售价二选一，填一个清另一个</span></div>
+          <div class="cv-grid">
+            <div class="cv-f">
+              <label for="cvRmb">成本单价 (RMB/KG)</label>
+              <input id="cvRmb" type="number" step="0.01" inputmode="decimal" placeholder="已知成本，算售价">
+            </div>
+            <div class="cv-f">
+              <label for="cvTarget">目标售价 (USD/KG)</label>
+              <input id="cvTarget" type="number" step="0.01" inputmode="decimal" placeholder="已知售价，反算成本">
+            </div>
+          </div>
+          <div class="cv-f" style="margin-top:12px">
+            <label for="cvRate">USD/RMB 汇率</label>
+            <input id="cvRate" type="number" step="0.0001" inputmode="decimal" value="6.8">
+          </div>
+        </div>
+
+      </div>
+
+      <aside class="quick-aside">
+        <div class="sum-card">
+          <div class="sum-head">
+            <div class="sum-title">成本结果</div>
+            <span class="sum-state" id="cvState">待输入</span>
+          </div>
+          <div class="sum-dest is-empty" id="cvCw">—</div>
+          <div class="sum-cust" id="cvBasis">填入货量后自动计算</div>
+          <div class="sum-rows">
+            <div class="sum-row"><span>实际重量 kg</span><b id="cvGw">—</b></div>
+            <div class="sum-row"><span>密度 kg/m³</span><b id="cvRatio">—</b></div>
+            <div class="sum-row sum-rows-key"><span>分泡后计费重 kg</span><b id="cvCostW">—</b></div>
+            <div class="sum-row"><span>成本单价 RMB/KG</span><b id="cvRmbOut">—</b></div>
+            <div class="sum-row"><span>成本单价 USD/KG</span><b id="cvUsd">—</b></div>
+            <div class="sum-row"><span>分泡后 RMB/KG</span><b id="cvRmbAfter">—</b></div>
+            <div class="sum-row"><span>分泡后 USD/KG</span><b id="cvUsdAfter">—</b></div>
+          </div>
+          <div class="sum-rate">
+            <div class="sum-rate-head"><span>总成本</span></div>
+            <div class="sum-rate-price is-empty" id="cvTotalWrap"><b id="cvTotalRmb">—</b><span>RMB</span></div>
+            <div class="sum-rate-meta" id="cvTotalUsd"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
   </div>
 </div>
 
@@ -8055,6 +8183,124 @@ $('ccCalcVol').addEventListener('click', () => {
     ccRefresh();
   }
 });
+
+// ---------- 成本计算：版式切换（新版双栏 / 旧版表格） ----------
+// 新版只是旧版那张表的另一个投影：输入写回 cc* 再触发 input，结果由观察器镜像回来，计算逻辑仍只有 ccRefresh 一份
+(function initCvLayout() {
+  const root = $('view-cost');
+  const KEY = 'af_cc_layout';
+  const block = $('ccDimBlock');
+  const slot = root.querySelector('.cv-dim-slot');
+  // 旧版里尺寸行原本待的位置；切回旧版要放回原地，否则表格那一格会空掉
+  const home = { parent: block.parentNode, next: block.nextSibling };
+  const MAP = [['cvVolume','ccVolume'], ['cvGW','ccGW'], ['cvRate','ccRate'], ['cvRmb','ccRmb'], ['cvTarget','ccTargetUsd']];
+
+  function mirrorInputs(except) {
+    MAP.forEach(pair => {
+      const a = $(pair[0]), b = $(pair[1]);
+      if (a !== except && a.value !== b.value) a.value = b.value;
+    });
+  }
+
+  function syncRadios() {
+    const b = document.querySelector('input[name=ccBilling]:checked');
+    const v = document.querySelector('input[name=ccBubble]:checked');
+    if (b) root.querySelectorAll('input[name=cvBilling]').forEach(r => { r.checked = (r.value === b.value); });
+    if (v) root.querySelectorAll('input[name=cvBubble]').forEach(r => { r.checked = (r.value === b.value); });
+  }
+
+  function bubbleOpacity() {
+    const b = document.querySelector('input[name=ccBilling]:checked');
+    const off = b && (b.value === '0.005' || b.value === '0.001');
+    $('cvBubbleGroup').style.opacity = off ? 0.4 : 1;
+  }
+
+  function row(id, v) { $(id).textContent = v || '—'; }
+
+  function paintCv() {
+    // 程序化写入 cc*（如从询价页一键带入）不会触发新版监听，这里统一补一次回填
+    mirrorInputs(null);
+    const t = id => $(id).textContent.trim();
+    const cw = t('ccCW');
+    const gw = parseFloat($('ccGW').value) || 0;
+    const vol = parseFloat($('ccVolume').value) || 0;
+
+    $('cvCw').textContent = cw || '—';
+    $('cvCw').classList.toggle('is-empty', !cw);
+    row('cvGw', gw > 0 ? gw.toFixed(2) : '');
+    row('cvRatio', t('ccRatio'));
+    row('cvCostW', t('ccCostW'));
+    // 正算时成本单价值在输入框里，反算时落在「对应成本」单元格：取有值的那个
+    row('cvRmbOut', t('ccTargetRmb') || $('ccRmb').value);
+    row('cvUsd', t('ccUsd'));
+    row('cvRmbAfter', t('ccRmbAfter'));
+    row('cvUsdAfter', t('ccUsdAfter'));
+
+    const total = t('ccTotalRmb');
+    $('cvTotalRmb').textContent = total || '—';
+    $('cvTotalWrap').classList.toggle('is-empty', !total);
+    $('cvTotalUsd').textContent = t('ccTotalUsd') ? '≈ $' + t('ccTotalUsd') : '';
+
+    $('cvState').textContent = cw ? '已计算' : '待输入';
+    $('cvState').classList.toggle('is-ok', !!cw);
+
+    if (!cw) { $('cvBasis').textContent = '填入货量后自动计算'; return; }
+    const d = parseFloat(cw) - gw;
+    $('cvBasis').textContent = (vol > 0 && gw > 0)
+      ? (Math.abs(d) < 0.005 ? '体积重与毛重持平' : (d > 0 ? '计费重取体积重 · 泡货' : '计费重取实重 · 重货'))
+      : (gw > 0 ? '未填体积，按实际重量计费' : '未填毛重，按体积重计费');
+  }
+
+  MAP.forEach(pair => {
+    const el = $(pair[0]), real = $(pair[1]);
+    el.addEventListener('input', () => {
+      real.value = el.value;
+      real.dispatchEvent(new Event('input', { bubbles: true }));  // 走原有监听与正反算互斥
+      mirrorInputs(el);
+      paintCv();
+    });
+  });
+
+  root.querySelectorAll('input[name=cvBilling]').forEach(r => r.addEventListener('change', () => {
+    if (!r.checked) return;
+    const real = document.querySelector('input[name=ccBilling][value="' + r.value + '"]');
+    if (real) { real.checked = true; real.dispatchEvent(new Event('change', { bubbles: true })); }
+    bubbleOpacity(); paintCv();
+  }));
+  root.querySelectorAll('input[name=cvBubble]').forEach(r => r.addEventListener('change', () => {
+    if (!r.checked) return;
+    const real = document.querySelector('input[name=ccBubble][value="' + r.value + '"]');
+    if (real) { real.checked = true; real.dispatchEvent(new Event('change', { bubbles: true })); }
+    paintCv();
+  }));
+
+  // 尺寸行的按钮监听在原有代码里注册，这里排在后面：算完体积再同步回新版
+  block.addEventListener('click', () => { mirrorInputs(null); paintCv(); });
+
+  // 结果只读镜像：ccRefresh 改的是旧版单元格，观察它变化即可，不碰计算
+  new MutationObserver(paintCv).observe(root.querySelector('.cv-old'), {
+    childList: true, subtree: true, characterData: true
+  });
+
+  function setCvLayout(name, save) {
+    root.dataset.cv = name;
+    if (name === 'new') slot.appendChild(block);
+    else home.parent.insertBefore(block, home.next);
+    mirrorInputs(null);
+    syncRadios();
+    bubbleOpacity();
+    paintCv();
+    root.querySelectorAll('.seg-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cv === name)));
+    if (save) { try { localStorage.setItem(KEY, name); } catch (e) {} }
+  }
+
+  root.querySelectorAll('.seg-btn').forEach(btn => btn.addEventListener('click', () => setCvLayout(btn.dataset.cv, true)));
+
+  // 默认新版；只有手动选过旧版才沿用旧版
+  let start = 'new';
+  try { if (localStorage.getItem(KEY) === 'old') start = 'old'; } catch (e) {}
+  setCvLayout(start, false);
+})();
 
 // ---------- 云同步设置 ----------
 // 云端模式：default（x-zod.online）/ custom（自填地址）/ local（纯本地）
