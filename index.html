@@ -1753,7 +1753,7 @@
 
     <div class="ql-rest">
       <div id="parsedCard" class="card" style="display:none">
-        <div class="card-title">解析结果（可直接修改）</div>
+        <div class="card-title">解析结果 <span>（可直接修改）</span></div>
         <div class="parsed-grid">
           <div class="field"><label>目的港 (IATA)</label><input id="fDest" placeholder="如 AUH"></div>
           <div class="field"><label>件数</label><input id="fPieces" type="number" min="0" inputmode="numeric"></div>
@@ -3203,7 +3203,7 @@ function renderQuickSummary() {
   $('sumCost').disabled = !ready;
   $('sumHint').textContent = multi
     ? '识别出多票，请在左侧逐票核对后分别保存'
-    : (dest ? '改左侧任一字段，这里跟着变' : '粘贴询价后点「解析」，这里会实时显示货量与计费重');
+    : (dest ? '修改解析结果，此处同步更新' : '粘贴询价后点「解析」，这里会实时显示货量与计费重');
   stampSummary();
 }
 
