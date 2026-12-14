@@ -3306,7 +3306,7 @@ function soloBulkNoteFor(remark, weightKey, hasPalVariant) {
 // 规则句按本次询价上下文显示——封顶句仅 Q45 取价时、比重单询句仅实际比重超档时；超方由⚠单询提醒承担
 function hnlCardRemark(remark, weightKey, c, dest) {
   const r = String(remark || '');
-  if (!/标托\+\d+|南美Q45封顶/.test(r)) return r;
+  if (!/标托\+\d+|南美Q45封顶|托盘\s*\+\s*\d+\s*\/\s*KGS?|比重价格/.test(r)) return r;
   const ratio = (+c.volume > 0 && +c.weight > 0) ? Math.round(+c.weight / +c.volume) : 0;
   const kept = r.split('；').map(s => s.trim()).filter(Boolean).filter(s => {
     if (/^标托\+\d+/.test(s)) return false;
@@ -3314,6 +3314,10 @@ function hnlCardRemark(remark, weightKey, c, dest) {
     if (/^散货超\d+(?:\.\d+)?方单询/.test(s)) return false;
     if (/^标托尺寸/.test(s)) return false;
     if (/^GW[>≥＞]/.test(s)) return false;
+    // 托盘加价说明（如「托盘 +2/KGS」）：托价已在卡片下方散/托对照行显示，不再上备注
+    if (/托盘\s*\+\s*\d+(?:\.\d+)?\s*\/\s*KGS?/i.test(s)) return false;
+    // 比重优惠规则原句（如「大于300KGS 比重价格 1:500-1 1:1000-2」）：优惠未命中时属无效信息，不上卡
+    if (/比重价格/.test(s)) return false;
     const q8 = s.match(/^比重\s*[>＞]\s*1[:：](\d+)单询/);
     if (q8) return ratio > +q8[1];
     if (/^南美Q45封顶/.test(s)) return weightKey === 'w45';
@@ -3405,6 +3409,12 @@ function priceFromRow(row, wk, effDk, weight) {
       const d = vdp[effDk];
       if (d && d[wk] !== undefined) cand.push({ v: d[wk], wk, label: vk });
       else if (d && wk === 'w45' && d['w100'] !== undefined) cand.push({ v: d['w100'], wk: 'w100', label: vk });
+      else if (d) {
+        // 当前重量档缺价时往低重量档回落（如统配表只有 w100，毛重落在 w1000 档）：取该 variant 同档最低可用重量档
+        for (let i = idx + 1; i < ORDER.length; i++) {
+          if (d[ORDER[i]] !== undefined) { cand.push({ v: d[ORDER[i]], wk: ORDER[i], label: vk }); break; }
+        }
+      }
     });
     if (cand.length) {
       const best = cand.sort((a, b) => a.v - b.v)[0];
@@ -3529,6 +3539,11 @@ function collectMatches(dest, weight, volume) {
       if (r.bulkMinGw && effDkForRow && effDkForRow.startsWith('<1:') && c.weight < r.bulkMinGw) {
         effDkForRow = (r.densityPrices && r.densityPrices.flat) ? 'flat' : null;
       }
+      // 按本行自己的密度档位校正：ratio 超出本行最高重档时回落到本行实际存在的最高档，
+      // 不用表级档位（表级是所有服务段并集，慢服务段可能没有快段的 1:800 档）。
+      if (r.densityPrices && Object.keys(r.densityPrices).length && densityRatio > 0 && effDkForRow !== 'flat') {
+        effDkForRow = pickSegDensityKey(r.densityPrices, densityRatio, effDkForRow);
+      }
       const _p = priceFromRow(r, wk, effDkForRow, c.weight);
       let base = _p.base;
       const densityUsed = _p.density;
@@ -3582,10 +3597,17 @@ function collectMatches(dest, weight, volume) {
             let vp;
             if (v.densityPrices) {
               // 45档参考价同样不取比重行：优先平散档
-              const dkV = (effectiveWk === 'w45' && effDk !== 'flat') ? 'flat' : effDk;
+              // 每个服务段用自己的密度档匹配（慢段可能没有快段的 1:800，回落到本段最高档），不用表级统一档
+              const dkV = (effectiveWk === 'w45' && effDk !== 'flat') ? 'flat'
+                : pickSegDensityKey(v.densityPrices, densityRatio, effDk);
               if (v.densityPrices[dkV] && v.densityPrices[dkV][effectiveWk] !== undefined) vp = v.densityPrices[dkV][effectiveWk];
-              else if (v.densityPrices['flat'] && v.densityPrices['flat'][effectiveWk] !== undefined) vp = v.densityPrices['flat'][effectiveWk];
-              else if (v.densityPrices[effDk]) vp = v.densityPrices[effDk][effectiveWk];
+              else if (v.densityPrices[dkV]) {
+                const _ord = ['w1000','w500','w300','w100','w45'];
+                for (let i = _ord.indexOf(effectiveWk) + 1; i < _ord.length; i++) {
+                  if (v.densityPrices[dkV][_ord[i]] !== undefined) { vp = v.densityPrices[dkV][_ord[i]]; break; }
+                }
+              }
+              if (vp === undefined && v.densityPrices['flat'] && v.densityPrices['flat'][effectiveWk] !== undefined) vp = v.densityPrices['flat'][effectiveWk];
             } else if (v.prices) vp = v.prices[effectiveWk];
             if (vp !== undefined) vRefs[lb] = vp + adj;
           });
@@ -3625,25 +3647,37 @@ function collectMatches(dest, weight, volume) {
         }
         if (r.service && r.variants && Object.keys(r.variants).length) {
           const candDk = densityUsed || effDk || 'flat';
+          // 每个服务段按【自己实际有的密度档】匹配：慢段缺 1:800 时回落到本段最高档（1:500），
+          // 快段有 1:800 就用 1:800；再把各段报价一起比较取最低，参考卡显示最便宜的那档。
           const segBulkPrice = (dp, t1) => {
             if (!dp) return undefined;
-            if (candDk === 'flat' && t1) {
+            const segDk = (densityRatio > 0) ? pickSegDensityKey(dp, densityRatio, candDk) : candDk;
+            if (segDk === 'flat' && t1) {
               if (c.weight > 0 && c.weight <= t1.kg) return t1.price;
               if (dp['flat'] && dp['flat']['w1000'] !== undefined) return dp['flat']['w1000'];
             }
-            if (effectiveWk === 'w45' && candDk !== 'flat' && dp.flat && dp.flat.w45 !== undefined) return dp.flat.w45;  // 45档不享比重价
-            if (dp[candDk] && dp[candDk][effectiveWk] !== undefined) return dp[candDk][effectiveWk];
+            if (effectiveWk === 'w45' && segDk !== 'flat' && dp.flat && dp.flat.w45 !== undefined) return dp.flat.w45;  // 45档不享比重价
+            if (dp[segDk] && dp[segDk][effectiveWk] !== undefined) return dp[segDk][effectiveWk];
+            if (dp[segDk]) {
+              const _ord = ['w1000','w500','w300','w100','w45'];
+              for (let i = _ord.indexOf(effectiveWk) + 1; i < _ord.length; i++) {
+                if (dp[segDk][_ord[i]] !== undefined) return dp[segDk][_ord[i]];
+              }
+            }
             if (dp.flat && dp.flat[effectiveWk] !== undefined) return dp.flat[effectiveWk];
             return undefined;
           };
           const cand = [];
-          const t1Win = (t1) => !!(candDk === 'flat' && t1 && c.weight > 0 && c.weight <= t1.kg);
+          const t1Win = (dp, t1) => {
+            const segDk = (densityRatio > 0) ? pickSegDensityKey(dp, densityRatio, candDk) : candDk;
+            return !!(segDk === 'flat' && t1 && c.weight > 0 && c.weight <= t1.kg);
+          };
           const mainP = segBulkPrice(r.densityPrices, r.flatT1);
-          if (mainP !== undefined) cand.push({ label: r.service, price: mainP, t1: t1Win(r.flatT1) });
+          if (mainP !== undefined) cand.push({ label: r.service, price: mainP, t1: t1Win(r.densityPrices, r.flatT1) });
           Object.keys(r.variants).forEach(lb => {
             if (!/散货$/.test(lb)) return;
             const vp = segBulkPrice(r.variants[lb].densityPrices, r.variants[lb].flatT1);
-            if (vp !== undefined) cand.push({ label: lb, price: vp, t1: t1Win(r.variants[lb].flatT1) });
+            if (vp !== undefined) cand.push({ label: lb, price: vp, t1: t1Win(r.variants[lb].densityPrices, r.variants[lb].flatT1) });
           });
           if (cand.length > 1) {
             const isSH = lb => /上海/.test(lb) && !/(厦门|鄂州|O3|K4)/i.test(lb);
@@ -4858,6 +4892,29 @@ function matchDensityDef(def, ratio) {
     if (ratio >= min && ratio < max) return def[i].key;
   }
   return null;
+}
+
+// 按「某一段自己的密度档位」匹配比重：ratio 命中该段已有的档就用它；
+// 超出该段最高重档时回落到该段实际存在的最高重档（如 1:800 比重但本段只有到 1:500 → 用 1:500+），
+// 绝不返回该段价格表里不存在的档，也不凭空生成档位。缺重档则回落 flat。
+// densityPrices 的 key 形如 '1:500+' / '<1:80' / 'flat' / 'std'。
+function pickSegDensityKey(densityPrices, ratio, fallback) {
+  if (!densityPrices || !Object.keys(densityPrices).length) return fallback || null;
+  const parts = [];
+  Object.keys(densityPrices).forEach(k => {
+    if (k.startsWith('<1:')) parts.push({ key: k, max: +k.slice(3) });
+    else if (/^1:\d+\-$/.test(k)) parts.push({ key: k, max: +k.slice(2, -1) });  // 泡档 1:100-（比重<N）
+    else if (/^1:\d+\+$/.test(k)) parts.push({ key: k, min: +k.slice(2, -1) });  // 重档 1:500+（比重≥N）
+  });
+  // 先按该段自己的阶梯匹配
+  const def = parts.length ? buildDensityDef(parts) : null;
+  const hit = def ? matchDensityDef(def, ratio) : null;
+  if (hit && densityPrices[hit]) return hit;
+  // 超出该段所有重档（如 ratio≥800 但最高只有 1:500+）→ 回落到该段实际存在的最高重档
+  const heavyMin = parts.filter(p => p.min != null).sort((a, b) => b.min - a.min)[0];
+  if (heavyMin && densityPrices[heavyMin.key] && heavyMin.min <= ratio) return heavyMin.key;
+  if (densityPrices['flat']) return 'flat';
+  return fallback || null;
 }
 
 // 解析重货分段规则，如 "散货1:300-6，托盘1:300-8" 或 "1:300-6，1:500-8，1:800-10"
@@ -7439,13 +7496,21 @@ function parseUnifiedMain(text, rawText, ctx) {
     const bsBlk = grab('泡散', [nxt]);
     // 「单票1T以内 散货 52」：本段平散货的小票一口价（超出 1T 仍按表价平散）
     const t1M = String(seg).match(/单票\s*(\d+(?:\.\d+)?)\s*(?:T|吨)\s*以内\s*散货\s*(\d+(?:\.\d+)?)/i);
+    const heavyPal = merge(heavies(palBlk), heavies(htBlk));
+    const heavyBulk = merge(heavies(bulkBlk), heavies(hsBlk));
+    // 末尾「重货特价/特价继续适用 1:250 53 1:300 49 ...」会被 grab(泡散/泡托) 吞入，
+    // 生成数字≥最小重档的假泡档（如 <1:250），与真实重档区间重叠把重货比重误匹配到平散。
+    // 泡档语义是「比重小于 N 的泡货」，数字必须小于本段最小重档数字；否则视为特价串入，丢弃。
+    const heavyNums = [...Object.keys(heavyPal), ...Object.keys(heavyBulk)].map(Number).filter(n => !isNaN(n));
+    const minHeavy = heavyNums.length ? Math.min(...heavyNums) : Infinity;
+    const cleanBubble = (o) => { const r = {}; Object.keys(o).forEach(k => { if (+k < minHeavy) r[k] = o[k]; }); return r; };
     return {
       palBase: firstNum(palBlk),
       bulkBase: firstNum(bulkBlk),
-      heavyPal: merge(heavies(palBlk), heavies(htBlk)),
-      heavyBulk: merge(heavies(bulkBlk), heavies(hsBlk)),
-      bubblePal: heavies(btBlk),
-      bubbleBulk: heavies(bsBlk),
+      heavyPal,
+      heavyBulk,
+      bubblePal: cleanBubble(heavies(btBlk)),
+      bubbleBulk: cleanBubble(heavies(bsBlk)),
       t1: t1M ? { kg: +t1M[1] * 1000, price: +t1M[2] } : null,
     };
   }
