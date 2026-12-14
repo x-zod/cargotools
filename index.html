@@ -178,6 +178,8 @@
     align-items: center;
     justify-content: space-between;
   }
+  /* 卡片标题右侧只做灰字备注，不能跟进标题的字重与字号 */
+  .card-title > span { font-size: 12px; font-weight: 400; color: var(--text-3); letter-spacing: 0; }
   /* ===== 表单 ===== */
   textarea, input, select {
     width: 100%;
@@ -7591,7 +7593,8 @@ function parseUnifiedMain(text, rawText, ctx) {
     }
   }
   // 散货重量档 + 比重档 报价（如 SIN）：+45 19 +100 17 +1000 16 1:200 15 ...
-  if (!ratioDriven && /[+\+](\d+)/.test(text)) {
+  // 必须是「+重量档 价格」成对出现；仅「托盘+1」这类附注不加档，避免吞掉多服务段结构
+  if (!ratioDriven && /[+\+]\d+\s+(?:\d+(?:\.\d+)?)/.test(text)) {
     // 只按表价写出的重量档建价（+45/+100/+1000），没写的档位不补；表里连重量档都没有就用 w100 承载
     const toDP3 = (d) => { const out = {}; const wk = Object.keys(prices).length ? Object.keys(prices) : ['w100']; Object.keys(d).forEach(k => { out[k] = {}; wk.forEach(w => out[k][w] = d[k]); }); return out; };
     const wkOf = (w) => w <= 45 ? 'w45' : w <= 100 ? 'w100' : w <= 300 ? 'w300' : w <= 500 ? 'w500' : 'w1000';
