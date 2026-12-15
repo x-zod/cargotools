@@ -1918,6 +1918,7 @@
         <select id="filterStatus" aria-label="报价状态">
           <option value="all">全部</option>
           <option value="quoted">已有报价</option>
+          <option value="deal">已成交</option>
           <option value="pending">未报价</option>
         </select>
       </div>
@@ -3013,7 +3014,7 @@ function updatePageHeads() {
     const d7 = daysAgoStr(7), today = todayStr();
     const todayN = all.filter(r => r.date === today).length;
     const recent = all.filter(r => r.date >= d7).length;
-    const pending = all.filter(r => !r.customerPrice).length;
+    const pending = all.filter(r => !inqQuoted(r)).length;
     q.innerHTML = phChip('今日询价', todayN) +
                   phChip('近 7 天', recent) +
                   phChip('待报价', pending, pending ? 'accent' : '');
@@ -3022,7 +3023,7 @@ function updatePageHeads() {
   const l = $('phList');
   if (l) {
     const all = loadAll();
-    const quoted = all.filter(r => r.customerPrice).length;
+    const quoted = all.filter(inqQuoted).length;
     l.innerHTML = phChip('累计记录', all.length) +
                   phChip('已报价', quoted, quoted ? 'green' : '') +
                   phChip('未报价', all.length - quoted, (all.length - quoted) ? 'accent' : '');
@@ -4430,6 +4431,9 @@ let _lastFiltered = [];
 let _inqMode = 'cal';                     // cal=月历（默认） / list=列表
 const _inqCal = { ym: '', day: '', open: {} };   // ym 当前月；day 选中日；open = "日期|客户" -> true
 let _calGroupsLast = [];
+// 报价状态口径：存为新询价即视为已向客户报价（有表价/卖价）；customerPrice 只代表实际成交价
+function inqQuoted(r) { return !!(r && (r.ratePrice || r.customerPrice)); }
+function inqDealt(r) { return !!(r && r.customerPrice); }
 function rowHtml(r) {
   const c = calc(r.weight, r.volume);
   return `<tr data-id="${r.id}">
@@ -4460,8 +4464,9 @@ function inqMatched() {
   const status = $('filterStatus').value;
   const kw = $('searchBox').value.trim().toLowerCase();
   return all.filter(r => {
-    if (status === 'quoted' && !r.customerPrice) return false;
-    if (status === 'pending' && r.customerPrice) return false;
+    if (status === 'quoted' && !inqQuoted(r)) return false;
+    if (status === 'deal' && !inqDealt(r)) return false;
+    if (status === 'pending' && inqQuoted(r)) return false;
     if (kw) {
       const hay = (r.dest+' '+(r.customer||'')+' '+(r.remark||'')).toLowerCase();
       if (!hay.includes(kw)) return false;
@@ -4560,11 +4565,13 @@ function drawInqDay(day, matched) {
     return groups[b].length - groups[a].length || a.localeCompare(b, 'zh-Hans-CN');
   });
   _calGroupsLast = names;
-  const quoted = recs.filter(r => r.customerPrice).length;
+  const quoted = recs.filter(inqQuoted).length;
+  const dealt = recs.filter(inqDealt).length;
   const namedN = names.filter(x => x).length;
   let html = '<div class="cal-day-head">' +
     '<div class="cal-day-title">' + m + '月' + d + '日 ' + wd +
-      '<span>共 ' + recs.length + ' 票 · 已报价 ' + quoted + ' · 未报价 ' + (recs.length - quoted) + ' · 客户 ' + namedN + ' 家</span></div>' +
+      '<span>共 ' + recs.length + ' 票 · 已报价 ' + quoted + ' · 未报价 ' + (recs.length - quoted) +
+        (dealt ? ' · 已成交 ' + dealt : '') + ' · 客户 ' + namedN + ' 家</span></div>' +
     '<button class="btn btn-ghost btn-sm" type="button" id="calDayClose">收起</button></div>';
   if (!recs.length) {
     html += '<div class="empty">这一天没有询价记录</div>';
@@ -4579,12 +4586,13 @@ function drawInqDay(day, matched) {
     const dests = [];
     list.forEach(r => { const dd = (r.dest || '').trim(); if (dd && dests.indexOf(dd) < 0) dests.push(dd); });
     const destTxt = dests.length ? dests.slice(0, 3).join(' / ') + (dests.length > 3 ? ' +' + (dests.length - 3) : '') : '无目的港';
-    const q = list.filter(r => r.customerPrice).length;
+    const q = list.filter(inqQuoted).length;
+    const dq = list.filter(inqDealt).length;
     html += '<div class="cal-group' + (isOpen ? ' is-open' : '') + '" data-g="' + gi + '">' +
       '<button type="button" class="cal-group-head" data-g="' + gi + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '">' +
         '<svg class="cal-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>' +
         '<span class="cal-cust-name' + (name ? '' : ' is-blank') + '">' + (name ? esc(name) : '未填客户') + '</span>' +
-        '<span class="cal-cust-sub">' + esc(destTxt) + ' · 已报 ' + q + ' · 未报 ' + (list.length - q) + '</span>' +
+        '<span class="cal-cust-sub">' + esc(destTxt) + ' · 已报 ' + q + ' · 未报 ' + (list.length - q) + (dq ? ' · 已成交 ' + dq : '') + '</span>' +
         '<span class="cal-cust-n">' + list.length + ' 票</span>' +
       '</button>';
     if (isOpen) {
@@ -4609,14 +4617,14 @@ function renderInqCal() {
   matched.forEach(r => { if (dayMap[r.date]) dayMap[r.date].push(r); });
 
   let grid = '';
-  let mCount = 0, mQuoted = 0;
+  let mCount = 0, mQuoted = 0, mDealt = 0;
   const mCust = {};
   cells.forEach(ds => {
     const recs = dayMap[ds] || [];
     const inMonth = ds.slice(0, 7) === ym;
     if (inMonth) {
       mCount += recs.length;
-      recs.forEach(r => { if (r.customerPrice) mQuoted++; const cn = _calCustName(r); if (cn) mCust[cn] = 1; });
+      recs.forEach(r => { if (inqQuoted(r)) mQuoted++; if (inqDealt(r)) mDealt++; const cn = _calCustName(r); if (cn) mCust[cn] = 1; });
     }
     const cls = ['cal-cell'];
     if (!inMonth) cls.push('is-out');
@@ -4638,6 +4646,7 @@ function renderInqCal() {
   $('calTitle').textContent = y + '年' + m + '月';
   const outN = matched.length - mCount;
   $('calSum').textContent = '本月 ' + mCount + ' 票 · 已报价 ' + mQuoted + ' · 未报价 ' + (mCount - mQuoted) +
+    (mDealt ? ' · 已成交 ' + mDealt : '') +
     ' · 客户 ' + Object.keys(mCust).length + ' 家' + (outN > 0 ? ' · 其他月份 ' + outN + ' 票' : '');
   $('calGrid').innerHTML = grid;
   $('calEmpty').style.display = mCount ? 'none' : 'block';
