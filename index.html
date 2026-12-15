@@ -2096,6 +2096,7 @@
 
   <div id="ratePreviewCard" class="card" style="display:none">
     <div class="card-title">预览导入数据（确认后点保存）</div>
+    <div id="rateTargetBox" style="margin:-4px 0 10px"></div>
     <div style="overflow-x:auto;max-height:400px;overflow-y:auto">
       <table style="table-layout:auto" id="ratePreviewTable"></table>
     </div>
@@ -6693,7 +6694,29 @@ async function parseExcelFile(f) {
   });
 })();
 
+function renderInterlineTargets(rows) {
+  const box = $('rateTargetBox');
+  if (!box) return;
+  if (!rows || !rows._interline) { box.innerHTML = ''; return; }
+  const stops = rows._stops || [];
+  let html = `<div style="font-size:13px;color:var(--green)">✔ 识别为 interline 目的港价格清单：<b>${rows.length}</b> 个有效港` +
+    (stops.length ? `（停收已排除：${esc(stops.join(' / '))}）` : '') + `</div>`;
+  const lib = loadRates().filter(s => !s.expired && Array.isArray(s.rows) && s.rows.length && /HNL/i.test(s.transit || ''));
+  if (lib.length) {
+    html += `<div style="font-size:12.5px;color:var(--text-2);margin-top:6px">补充到现有表价（可多选；只增改清单内目的港，不动其它港；不勾选则按上方航司/中转新建）：</div>`;
+    lib.forEach(s => {
+      html += `<label style="display:flex;align-items:center;gap:6px;font-size:13px;margin-top:4px;cursor:pointer">` +
+        `<input type="checkbox" data-interline-target="${esc(s.id)}" checked> ` +
+        `<b>${esc(s.airline || '')}${s.transit ? (' · ' + esc(s.transit)) : ''}</b>` +
+        `<span style="color:var(--text-3)">生效 ${esc(String(s.date || '').replace(/-/g, '/'))} · ${s.rows.length} 行</span></label>`;
+    });
+  } else {
+    html += `<div style="font-size:12px;color:var(--text-3);margin-top:4px">当前没有可补充的 HNL 表价；填好上方航司与中转后保存将新建表价。</div>`;
+  }
+  box.innerHTML = html;
+}
 function showRatePreview(rows) {
+  renderInterlineTargets(rows);
   const hasStd = rows.some(r => r.prices && Object.keys(r.prices).length);
   const weightKeys = WEIGHT_ORDER.filter(k => rows.some(r => r.prices && r.prices[k] !== undefined));
   let html = '<thead><tr><th>中转点</th><th>目的港</th>';
@@ -6746,8 +6769,120 @@ function autoExpireRates(sheets) {
 // 生效日默认今天（导进来的表价基本就是当天生效，仍可手动改）
 if ($('rateDate') && !$('rateDate').value) $('rateDate').value = todayStr();
 
+function _interlineRowBase(r) {
+  if (!r) return null;
+  const firstNum = obj => {
+    if (!obj || typeof obj !== 'object') return null;
+    for (const k of ['w100', 'w45', 'w300', 'w500', 'w1000']) if (typeof obj[k] === 'number') return obj[k];
+    for (const k of Object.keys(obj)) if (typeof obj[k] === 'number') return obj[k];
+    return null;
+  };
+  if (r.densityPrices) {
+    if (r.densityPrices.flat) { const v = firstNum(r.densityPrices.flat); if (v != null) return v; }
+    for (const dk of Object.keys(r.densityPrices)) { const v = firstNum(r.densityPrices[dk]); if (v != null) return v; }
+  }
+  if (r.prices) { const v = firstNum(r.prices); if (v != null) return v; }
+  return null;
+}
+function _shiftPriceObj(obj, delta) {
+  if (!obj || typeof obj !== 'object') return;
+  Object.keys(obj).forEach(k => {
+    const v = obj[k];
+    if (typeof v === 'number') obj[k] = +(v + delta).toFixed(4);
+    else if (v && typeof v === 'object') _shiftPriceObj(v, delta);
+  });
+}
+function _remapPriceObj(obj, oldBase, newBase) {
+  if (!obj || typeof obj !== 'object') return;
+  Object.keys(obj).forEach(k => {
+    const v = obj[k];
+    if (typeof v === 'number') obj[k] = +(newBase + (v - oldBase)).toFixed(4);
+    else if (v && typeof v === 'object') _remapPriceObj(v, oldBase, newBase);
+  });
+}
+function _buildInterlineRow(template, tplBase, dest, price) {
+  const nr = JSON.parse(JSON.stringify(template));
+  nr.dest = dest;
+  if (nr.displayName) nr.displayName = dest;
+  if (nr.densityPrices) _remapPriceObj(nr.densityPrices, tplBase, price);
+  if (nr.variants) _remapPriceObj(nr.variants, tplBase, price);
+  if (nr.prices) _remapPriceObj(nr.prices, tplBase, price);
+  return nr;
+}
+function supplementInterlineSheet(sheet, rows, stops) {
+  const norm = c => String(c || '').trim().toUpperCase();
+  const stopSet = new Set((stops || []).map(norm));
+  let list = Array.isArray(sheet.rows) ? sheet.rows.slice() : [];
+  let removed = 0;
+  if (stopSet.size) {
+    const before = list.length;
+    list = list.filter(r => !stopSet.has(norm(r.dest)) && !stopSet.has(norm(r.displayName)));
+    removed = before - list.length;
+  }
+  // 模板优先取既有南美行（各航线 45 级/封顶结构不同），避免拿美国本土行套到南美港
+  const tplPool = JSON.parse(JSON.stringify(list));
+  const saTpl = tplPool.find(r => r.densityPrices && INTERLINE_SA_CODES.has(norm(r.dest)) && _interlineRowBase(r) != null) || null;
+  const genTpl = tplPool.find(r => r.densityPrices && _interlineRowBase(r) != null) || tplPool.find(r => _interlineRowBase(r) != null) || null;
+  let added = 0, updated = 0;
+  rows.forEach(ir => {
+    const dest = norm(ir.dest);
+    const price = _interlineRowBase(ir);
+    if (!dest || price == null || stopSet.has(dest)) return;
+    const tpl = (INTERLINE_SA_CODES.has(dest) && saTpl) ? saTpl : genTpl;
+    const tplBase = tpl ? _interlineRowBase(tpl) : null;
+    const ex = list.find(r => norm(r.dest) === dest);
+    if (ex) {
+      const oldBase = _interlineRowBase(ex);
+      if (oldBase != null) {
+        const delta = price - oldBase;
+        if (delta) {
+          if (ex.densityPrices) _shiftPriceObj(ex.densityPrices, delta);
+          if (ex.variants) _shiftPriceObj(ex.variants, delta);
+          if (ex.prices) _shiftPriceObj(ex.prices, delta);
+        }
+        updated++;
+      } else if (tpl && tplBase != null) {
+        list[list.indexOf(ex)] = _buildInterlineRow(tpl, tplBase, dest, price);
+        updated++;
+      }
+    } else if (tpl && tplBase != null) {
+      list.push(_buildInterlineRow(tpl, tplBase, dest, price));
+      added++;
+    } else {
+      list.push({ dest, densityDef: buildDensityDef([{ key: 'flat', flat: true }]), densityPrices: { flat: fillWeightMap(price) }, service: '散货', remark: '' });
+      added++;
+    }
+  });
+  sheet.rows = list;
+  sheet.updatedAt = Date.now();
+  return { added, updated, removed };
+}
+
 $('btnSaveRate').addEventListener('click', () => {
   if (!parsedRows || !parsedRows.length) return;
+  // interline 清单：勾选了现有表价则只补充/更新清单内目的港，不新建、不触发旧表自动过期
+  if (parsedRows._interline) {
+    const targetIds = Array.from(document.querySelectorAll('#rateTargetBox input[data-interline-target]:checked')).map(cb => cb.getAttribute('data-interline-target'));
+    if (targetIds.length) {
+      const all = loadRates();
+      const stops = parsedRows._stops || [];
+      const parts = [];
+      targetIds.forEach(id => {
+        const sh = all.find(s => s.id === id);
+        if (!sh) return;
+        const stat = supplementInterlineSheet(sh, parsedRows, stops);
+        parts.push(`${sh.airline || ''}${sh.transit ? ('·' + sh.transit) : ''}（新增 ${stat.added} / 更新 ${stat.updated}${stat.removed ? (' / 移除停收 ' + stat.removed) : ''}）`);
+      });
+      if (parts.length) {
+        saveRates(all);
+        toast(`已补充表价：${parts.join('；')}`);
+        parsedRows = null;
+        $('ratePreviewCard').style.display = 'none';
+        renderRateList();
+        return;
+      }
+    }
+  }
   const airline = $('rateAirline').value.trim().toUpperCase();
   if (!airline) { toast('请填航司代码'); return; }
   const date = $('rateDate').value || todayStr();
@@ -7503,11 +7638,24 @@ function parseDLBareRate(text, rawText, ctx) {
   // "EZE/SCL：不收" —— 明确不收的港不建表价行
   const skipSet = new Set();
   for (const sm of text.matchAll(/((?:[A-Z]{3}\/)*[A-Z]{3})\s*[:：]\s*不收/g)) sm[1].split('/').forEach(c => skipSet.add(c));
+  const stopsD = extractInterlineStops(rawText || text);
+  const interD = scanInterlinePairs(text, INTERLINE_SA_CODES);
+  stopsD.forEach(c => skipSet.add(c));
+  Object.keys(interD).forEach(c => { if (!stopsD.has(c)) skipSet.delete(c); });
   const destList = [];
   DLA.filter(c => !skipSet.has(c)).forEach(c => destList.push([c, baseG['DTW/MSP/SLC/LAX'], add45NA]));
   DLUS.filter(c => !skipSet.has(c)).forEach(c => destList.push([c, baseG['其他美国本土点'], add45NA]));
   DLCAN.filter(c => !skipSet.has(c)).forEach(c => destList.push([c, baseG['加拿大'], add45NA]));
-  DLSA.filter(c => !skipSet.has(c)).forEach(c => destList.push([c, baseG['其他南美点'], add45SA, exD.caps]));
+  const usedSA = new Set();
+  DLSA.filter(c => !skipSet.has(c)).forEach(c => {
+    usedSA.add(c);
+    const b = interD[c] !== undefined ? interD[c] : baseG['其他南美点'];
+    destList.push([c, b, add45SA, exD.caps]);
+  });
+  Object.keys(interD).forEach(c => {
+    if (usedSA.has(c) || skipSet.has(c)) return;
+    destList.push([c, interD[c], add45SA, exD.caps]);
+  });
   const rows = destList.filter(([c, b]) => b && c).map(([c, b, a, cap]) => {
     const r = makeDLRow(+b, +a, cap); r.dest = c; return r;
   });
@@ -7547,6 +7695,10 @@ function parseAAHnlRate(text, rawText, ctx) {
   // 若某港既标不收又明确列价（如本期 GRU），按价建表并在备注显著提醒核实
   const skipSet = new Set();
   for (const sm of text.matchAll(/((?:[A-Z]{3}\s*\/\s*)*[A-Z]{3})\s*[:：]\s*不收/g)) sm[1].split(/\s*\/\s*/).forEach(c => skipSet.add(c));
+  const stopsA = extractInterlineStops(rawText || text);
+  const interA = scanInterlinePairs(text, INTERLINE_SA_CODES);
+  stopsA.forEach(c => { skipSet.add(c); delete ports[c]; });
+  Object.keys(interA).forEach(c => { if (!stopsA.has(c)) { skipSet.delete(c); ports[c] = interA[c]; } });
   const conflictPorts = Object.keys(ports).filter(c => skipSet.has(c));
   const destList = Object.keys(ports).filter(c => !skipSet.has(c) || ports[c] !== undefined);
   if (!destList.length) return null;
@@ -7626,22 +7778,50 @@ function parseUnifiedRateText(text) {
   return parseUnifiedMain(text, rawText, ctx);
 }
 
+// interline 南美目的港价格清单（AA/DL 经HNL）：目的港+单价；停收/灰色港不建价，可单独补充到现有表价
+const INTERLINE_SA_CODES = new Set([
+  ...Object.keys(AA_HNL_ZONE).filter(c => AA_HNL_ZONE[c] === 'SA'),
+  ...Object.keys(DL_DEST_POOL).filter(c => DL_DEST_POOL[c] === 'SA')
+]);
+function extractInterlineStops(text) {
+  const set = new Set();
+  const re = /([A-Z]{3})(?:\s+\d+(?:\.\d+)?)?\s*[（(]?\s*(?:停收|停止收货|暂停收货|灰色|不收)/g;
+  let m;
+  while ((m = re.exec(String(text || '')))) set.add(m[1]);
+  return set;
+}
+function scanInterlinePairs(text, allowSet) {
+  const out = {};
+  const re = /\b([A-Z]{3})\s+(\d+(?:\.\d+)?)(?![0-9A-Za-z.])/g;
+  let m;
+  while ((m = re.exec(String(text || '')))) {
+    const c = m[1];
+    if (allowSet && !allowSet.has(c)) continue;
+    if (out[c] === undefined) out[c] = +m[2];
+  }
+  return out;
+}
+
 // OCR 简单目的港+价格格式（AA interline 等）：GRU 67 EZE 65 UIO 61
 function parseOcrSimpleRate(text, rawText, ctx) {
   if (!/\b[A-Z]{3}\s+\d+(?:\.\d+)?\b/.test(text)) return null;
   if (/裸运费|美国本土点|平散|托盘|散货|重托|重散|泡托|泡散|1:\d+\s*\/\s*\d+/.test(text)) return null;
   if (ctx.isUnified) return null;
   const toDP = (v) => fillWeightMap(v);
+  const stops = extractInterlineStops(rawText || text);
   const portRe = /\b([A-Z]{3})\s+(\d+(?:\.\d+)?)/g;
   const rows = [], seen = {};
   let pm;
   while ((pm = portRe.exec(text))) {
-    if (seen[pm[1]]) continue; seen[pm[1]] = true;
+    if (seen[pm[1]] || stops.has(pm[1])) continue; seen[pm[1]] = true;
     const price = +pm[2];
     rows.push({ dest: pm[1], densityDef: buildDensityDef([{key:'flat',flat:true}]), densityPrices: {flat: toDP(price)}, service: '散货', remark: '' });
   }
   if (rows.length < 2) return null;
-  return { dest: rows.map(r=>r.dest).join('/'), date: ctx.date, ok: true, rows };
+  const res = { dest: rows.map(r=>r.dest).join('/'), date: ctx.date, ok: true, rows };
+  res._interline = true;
+  res._stops = Array.from(stops);
+  return res;
 }
 
 // OCR 比重档×重量档格式（LH 等）：32 32 32 33 <1:80 / 平散货 35 35 35 36
@@ -8300,6 +8480,7 @@ $('btnParsePasted').addEventListener('click', () => {
       delete c.densityDef;
       return c;
     });
+    if (res._interline) { rows._interline = true; rows._stops = res._stops || []; }
     parsedRows = rows;
     showRatePreview(rows);
     // 自动识别并填入 航司代码 / 中转点 / 生效日期（可再手动改）
@@ -8330,12 +8511,16 @@ $('btnParsePasted').addEventListener('click', () => {
     const dateWarn = dms.length > 1
       ? `<div style="font-size:12px;color:var(--warn);margin-top:4px">文中出现多个生效日（${dms.join(' / ')}），本表按 <b>${res.date ? String(res.date).replace(/-/g,'/') : '未识别'}</b> 生效；异地起运段请单独建表或手改日期</div>`
       : '';
+    const isInter = !!res._interline;
+    const destTxt = isInter ? `${rows.length} 个目的港` : res.dest;
     $('pastedPreview').innerHTML =
-      `<div style="font-size:13px;color:var(--green)">✔ 识别到 <b>${res.dest}</b> 统配表价（生效 ${res.date ? String(res.date).replace(/-/g,'/') : '未识别'}）</div>` +
-      `<div style="font-size:12.5px;color:var(--text-2);margin-top:4px">主价 = ${res.rows[0].service || '散货'}；参考价：${vNames}</div>` +
+      `<div style="font-size:13px;color:var(--green)">✔ 识别到 <b>${esc(destTxt)}</b> ${isInter ? 'interline 目的港价格' : '统配表价'}（生效 ${res.date ? String(res.date).replace(/-/g,'/') : '未识别'}）</div>` +
+      (isInter ? '' : `<div style="font-size:12.5px;color:var(--text-2);margin-top:4px">主价 = ${res.rows[0].service || '散货'}；参考价：${vNames}</div>`) +
       dateWarn + dualWarn +
-      `<div style="font-size:12px;color:var(--text-3);margin-top:4px">已自动填入${meta.airline?('航司 <b>'+meta.airline+'</b> '):'航司'}${meta.transit?('中转 <b>'+meta.transit+'</b> '):''}${meta.airline||meta.transit?'，确认后点「保存表价」入库。':'（未识别到航司/中转，请手动填写）'}</div>`;
-    toast(`✔ 识别到 ${res.dest} 统配表价`);
+      `<div style="font-size:12px;color:var(--text-3);margin-top:4px">${isInter && d.querySelector('#rateTargetBox input[data-interline-target]')
+        ? '已列出可补充的 HNL 现有表价（见预览区），勾选后点「保存表价」即可；不勾选则按上方航司/中转新建。'
+        : ('已自动填入' + (meta.airline ? ('航司 <b>' + meta.airline + '</b> ') : '航司') + (meta.transit ? ('中转 <b>' + meta.transit + '</b> ') : '') + (meta.airline || meta.transit ? '，确认后点「保存表价」入库。' : '（未识别到航司/中转，请手动填写）'))}</div>`;
+    toast(`✔ 识别到 ${destTxt}${isInter ? ' interline 价格' : ' 统配表价'}`);
   } catch (e) {
     console.error('识别出错:', e);
     toast('识别过程出错: ' + (e && e.message));
