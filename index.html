@@ -250,6 +250,7 @@
   .tag-orange { background: var(--accent-soft); color: var(--accent-ink); }
   .tag-green { background: var(--green-soft); color: var(--green); }
   .tag-gray { background: var(--bg); color: var(--text-2); }
+/* @line:begin id=css/trade/similar */
   /* ===== 相似历史 ===== */
   .similar-item {
     padding: 10px 12px;
@@ -278,6 +279,7 @@
     color: var(--text-3);
     font-size: 13px;
   }
+/* @line:end id=css/trade/similar */
   /* ===== 列表 ===== */
   table { width: 100%; border-collapse: collapse; }
   th, td {
@@ -346,6 +348,7 @@
     pointer-events: none;
   }
   .toast.show { opacity: 1; }
+/* @line:begin id=css/trade/inq-page */
   /* ===== 解析结果高亮 ===== */
   .parsed-grid {
     display: grid;
@@ -413,6 +416,7 @@
   .price-edit { margin-top: 8px; }
   #qtyEditBox label { white-space: nowrap; }
 
+/* @line:end id=css/trade/inq-page */
   /* ============ 移动端适配（≤720px，iPhone 12 / 12 Pro Max）============ */
   @media (max-width: 720px) {
     /* --- 顶部导航：两行（brand 一行，tabs 横滑一行）--- */
@@ -933,6 +937,7 @@
   }
   tbody tr:last-child td { border-bottom: none; }
 
+/* @line:begin id=css/trade/deal-grid */
   /* ---------- 报价记录：固定列宽网格 ---------- */
   /* 固定网格而非 auto：auto 会把多余宽度按内容比例摊给各列，造成列间距忽远忽近；紧凑列给死宽，只让「客户/备注」吃剩余 */
   #listCard { overflow: hidden; }
@@ -1014,6 +1019,7 @@
   .cc-table td { padding: 9px 12px; }
   .cc-table tr:last-child td { border-bottom: none; }
 
+/* @line:end id=css/trade/deal-grid */
   /* ---------- 表单控件 ---------- */
   /* select 原生下拉看着比输入框大半号，压到 13.5px 与 14px 输入框视觉齐平 */
   select, select option { font-size: 13.5px; }
@@ -1106,6 +1112,7 @@
   }
   .tag-gray { background: var(--row-alt); color: var(--text-3); }
 
+/* @line:begin id=css/trade/cost */
   /* ---------- 成本计算：结果块与选项组 ---------- */
   .cc-table td { color: var(--text-2); font-size: 12.5px; }
   .cc-table td.result {
@@ -1166,6 +1173,7 @@
   /* 键盘可达：原生 radio 隐藏后，焦点环画在整块按钮上 */
   .option-group label:has(input:focus-visible) { box-shadow: 0 0 0 3px var(--ring); }
 
+/* @line:end id=css/trade/cost */
   /* ---------- 后台管理 ---------- */
   #view-data .card > p { max-width: 76ch; line-height: 1.7; font-size: 12.5px; }
   
@@ -1240,6 +1248,7 @@
   }
   .app-footer .dot { opacity: .5; }
 
+/* @line:begin id=css/trade/rate-fold */
   /* ---------- 折叠条（已导入表价 / 已过期归档） ---------- */
   .rate-list-toggle {
     padding: 15px 18px;
@@ -1285,6 +1294,7 @@
     .expired-toggle:hover #expiredRateArrow { border-color: var(--text-3); color: var(--text-2); }
   }
 
+/* @line:end id=css/trade/rate-fold */
   /* ---------- 空状态 / 匹配项 / 弹窗 ---------- */
   .empty { padding: 38px 14px; font-size: 13px; letter-spacing: .005em; }
   .similar-item {
@@ -1590,6 +1600,7 @@
     .dim-actions .btn { flex: 0 0 auto; white-space: nowrap; padding: 0 13px; }
     .card-title::before { display: none; }
   }
+/* @line:begin id=css/trade/quick-summary */
   /* ===== 询价页右侧常驻摘要（占 Apple 购买页"配置栏"的位置）=====
      左列录入 + 右列只读汇总，改左边任一字段右边立刻跟着变；动作按钮只在宽屏收到右栏，
      因为左卡底部也有一组，两处同时出现会让「保存」这个动作失去唯一入口。 */
@@ -1669,6 +1680,7 @@
     .sum-rate-meta { margin-top: 6px; }
     .sum-rate-cut, .sum-stamp { grid-column: 1 / -1; }
   }
+/* @line:end id=css/trade/quick-summary */
 </style>
 </head>
 <body>
@@ -1695,6 +1707,7 @@
 
 <div class="main">
 
+<!-- @line:begin id=html/trade/views -->
 <!-- ============ 视图：快速录入 ============ -->
 <div class="view active" id="view-quick">
   <div class="page-head">
@@ -2161,6 +2174,7 @@
   </div>
 </div>
 
+<!-- @line:end id=html/trade/views -->
 <!-- ============ 视图：数据管理 ============ -->
 <div class="view" id="view-data">
   <div class="page-head">
@@ -2479,11 +2493,13 @@ function createStore(key, apiPath) {
   return { load, loadRaw, save, tombstone, batchTombstone, invalidate, setPushSuppressed };
 }
 
+// @line:begin id=js/trade/stores
 const inqStore = createStore(STORE_KEY, '/api/inquiries');
 function loadAll() { return inqStore.load(); }
 function loadAllRaw() { return inqStore.loadRaw(); }
 function saveAll(list) { return inqStore.save(list); }
 function tombstoneInq(id) { return inqStore.tombstone(id); }
+// @line:end id=js/trade/stores
 function uid() {
   return 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
@@ -2524,6 +2540,7 @@ function stripMainPriceNote(s) {
   return String(s == null ? '' : s).replace(/(?:^|[·|；;，,\s]+)主价=[^·|；;，,]*/g, '').trim();
 }
 
+// @line:begin id=js/trade/inq-parse
 // ---------- 解析器：从自然语言文本拆字段 ----------
 // 噪音词：这些3字母大写不是目的港
 const NOISE_DEST = new Set([
@@ -2828,6 +2845,8 @@ function parseTextMulti(text) {
   return out.map(o => { delete o._si; return o; });
 }
 
+// @line:end id=js/trade/inq-parse
+// @line:begin id=js/trade/calc
 // ---------- 计算：体积重 / 计费重 / 泡重比 ----------
 function calc(weight, volume) {
   const w = parseFloat(weight) || 0;
@@ -2839,6 +2858,8 @@ function calc(weight, volume) {
   return { weight: w, volume: v, volW, chargeW, ratio };
 }
 
+// @line:end id=js/trade/calc
+// @line:begin id=js/trade/similar
 // ---------- 相似询价匹配 ----------
 function findSimilar(inq, days) {
   const all = loadAll();
@@ -2858,6 +2879,7 @@ function findSimilar(inq, days) {
   }).sort((a,b) => b.date.localeCompare(a.date));
 }
 
+// @line:end id=js/trade/similar
 // ---------- 视图切换 ----------
 // 顶栏 tab 与 view 的排他激活只维护一处，避免三处各写一遍 remove/add
 function switchTab(view) {
@@ -2929,6 +2951,7 @@ document.querySelectorAll('.tab').forEach(tab => {
     if (view === 'data') updatePageHeads(); });
 });
 
+// @line:begin id=js/trade/quick-parse
 // ---------- 快速录入：解析 ----------
 let lastMultiParsed = null; // 多票解析结果缓存
 
@@ -2937,6 +2960,7 @@ $('btnParse').addEventListener('click', () => {
   if (!text) { toast('请先粘贴询价文本'); return; }
   const list = parseTextMulti(text);
   if (!list.length) { toast('没识别到目的港，请检查'); return; }
+  _ratePick = null;
 
   // 隐藏单票卡片，多票卡片在 quickView 里动态生成
   $('parsedCard').style.display = 'none';
@@ -3002,25 +3026,65 @@ $('btnParse').addEventListener('click', () => {
     renderQuickSummary();
     renderSumRate(null);
 
-    // 点某一行「表价参考」→ 在卡片下方展开这票的完整匹配（同一渲染引擎，含所有航司/档位/备注）
+    // 点某一行「表价参考」→ 在卡片下方展开这票的完整匹配（同一渲染引擎，含所有航司/档位/备注）；点卡片选定该票用价
+    const multiPicks = {};  // 行号 -> { sig, key }
+    const renderMultiRef = idx => {
+      const panel = $('multiRateRef');
+      const tr = card.querySelectorAll('tbody tr')[idx];
+      if (!panel || !tr) return;
+      const val = k => { const el = tr.querySelector('[data-k="' + k + '"]'); return el ? el.value : ''; };
+      const dest = val('dest').trim().toUpperCase();
+      if (!dest) { toast('这票目的港为空，先填目的港'); return; }
+      const w = val('weight'), v = val('volume');
+      const sig = rateMatchSig(dest, w, v);
+      let pick = multiPicks[idx];
+      if (pick && pick.sig !== sig) { pick = null; delete multiPicks[idx]; }
+      const r = renderRateMatch(dest, w, v, pick ? pick.key : null);
+      if (pick && !r.picked) { pick = null; delete multiPicks[idx]; }
+      const c = calc(w, v);
+      panel.style.display = 'block';
+      panel.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
+          <div style="font-weight:600;font-size:13.5px">第 ${idx + 1} 票 · ${esc(dest)} · 计费重 ${fmtNum(c.chargeW,1)}kg<span style="font-weight:400;color:var(--text-3);margin-left:6px">${r.count ? '共 ' + r.count + ' 条表价' : '没有命中表价'}</span></div>
+          <button class="btn btn-ghost btn-sm" id="multiRateRefClose">收起</button>
+        </div>
+        <div>${r.html}</div>`;
+      $('multiRateRefClose').addEventListener('click', () => { panel.style.display = 'none'; panel.innerHTML = ''; });
+      panel.querySelectorAll('.similar-item[data-rate-key]').forEach(item => {
+        item.addEventListener('click', () => {
+          const key = item.dataset.rateKey;
+          multiPicks[idx] = { sig, key };
+          const hit = r.matches.find(m => rateMatchKey(m) === key);
+          const cell = card.querySelector('.rate-ref-cell[data-i="' + idx + '"]');
+          if (cell && hit) {
+            cell.innerHTML = `<span style="color:var(--primary);font-weight:700">${esc(hit.airline)} ¥${fmtNum(hit.final,2)}</span><div style="font-size:11px;color:var(--primary);margin-top:2px">已选 · 查看 →</div>`;
+          }
+          renderMultiRef(idx);
+        });
+      });
+    };
     card.querySelectorAll('.rate-ref-cell').forEach(td => {
       td.addEventListener('click', () => {
-        const tr = td.closest('tr');
-        const val = k => { const el = tr.querySelector('[data-k="' + k + '"]'); return el ? el.value : ''; };
-        const dest = val('dest').trim().toUpperCase();
-        if (!dest) { toast('这票目的港为空，先填目的港'); return; }
-        const w = val('weight'), v = val('volume');
-        const r = renderRateMatch(dest, w, v);
-        const c = calc(w, v);
+        renderMultiRef(Number(td.dataset.i));
         const panel = $('multiRateRef');
-        panel.style.display = 'block';
-        panel.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
-            <div style="font-weight:600;font-size:13.5px">第 ${Number(td.dataset.i) + 1} 票 · ${esc(dest)} · 计费重 ${fmtNum(c.chargeW,1)}kg<span style="font-weight:400;color:var(--text-3);margin-left:6px">${r.count ? '共 ' + r.count + ' 条表价' : '没有命中表价'}</span></div>
-            <button class="btn btn-ghost btn-sm" id="multiRateRefClose">收起</button>
-          </div>
-          <div>${r.html}</div>`;
-        $('multiRateRefClose').addEventListener('click', () => { panel.style.display = 'none'; panel.innerHTML = ''; });
-        if (typeof panel.scrollIntoView === 'function') panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        if (panel && typeof panel.scrollIntoView === 'function') panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    });
+    // 行内改了目的港/毛重/体积：已选档作废，失焦后把表价列重算回最低价
+    card.querySelectorAll('input.grid-in').forEach(inp => {
+      if (!['dest', 'weight', 'volume'].includes(inp.dataset.k)) return;
+      inp.addEventListener('input', () => { delete multiPicks[Number(inp.dataset.i)]; });
+      inp.addEventListener('change', () => {
+        const idx = Number(inp.dataset.i);
+        delete multiPicks[idx];
+        const tr = inp.closest('tr');
+        const val = k => { const el = tr.querySelector('[data-k="' + k + '"]'); return el ? el.value : ''; };
+        const d = val('dest').trim().toUpperCase();
+        const cell = card.querySelector('.rate-ref-cell[data-i="' + idx + '"]');
+        if (!cell) return;
+        const rt = d ? lookupRateFor(d, val('weight'), val('volume')) : null;
+        cell.innerHTML = rt
+          ? `<span style="color:var(--primary);font-weight:700">${esc(rt.airline)} ¥${fmtNum(rt.final,2)}</span><div style="font-size:11px;color:var(--primary);margin-top:2px">查看 →</div>`
+          : '<span style="color:var(--text-3)">—</span>';
       });
     });
 
@@ -3051,8 +3115,13 @@ $('btnParse').addEventListener('click', () => {
           else if (k === 'remark') rec.remark = inp.value.trim();
         });
         if (!rec.dest) return;
-        // 保存时自动匹配当前表价并写入（与单票保存一致），避免报价记录里表价栏为空
-        const mt = lookupRateFor(rec.dest, rec.weight, rec.volume);
+        // 保存时自动匹配当前表价并写入（手动选中的档优先，与单票保存一致），避免报价记录里表价栏为空
+        const pk = multiPicks[i];
+        let mt = null;
+        if (pk && pk.sig === rateMatchSig(rec.dest, rec.weight, rec.volume)) {
+          mt = collectMatches(rec.dest, rec.weight, rec.volume).matches.find(x => rateMatchKey(x) === pk.key) || null;
+        }
+        if (!mt) mt = lookupRateFor(rec.dest, rec.weight, rec.volume);
         if (mt) {
           rec.ratePrice = mt.final;
           rec.rateAirline = mt.airline;
@@ -3083,6 +3152,7 @@ $('btnClear').addEventListener('click', () => {
   if (mc) mc.remove();
   lastMultiParsed = null;
   window.__pendingOuter = null; // 防止上次外配参考价被带到下一条询价
+  _ratePick = null;
   renderQuickSummary();
   renderSumRate(null);
 });
@@ -3106,6 +3176,8 @@ $('fDims').addEventListener('input', () => {
   }
 });
 
+// @line:end id=js/trade/quick-parse
+// @line:begin id=js/trade/quick-summary
 // ---------- 右侧常驻摘要 ----------
 // 0 与空值都当"没填"：货量 0 在这行没有意义，显示破折号比显示 0.0 更清楚
 function fmtQty(n, d) {
@@ -3114,8 +3186,8 @@ function fmtQty(n, d) {
   return String(parseFloat(v.toFixed(d === undefined ? 1 : d)));
 }
 
-// 表价结论：右栏只放"最低价 + 是哪家的"，多条明细仍在左侧表价卡里
-function renderSumRate(r) {
+// 表价结论：右栏显示当前采用的表价（手动选中优先，否则最低价），明细在左侧表价卡
+function renderSumRate(r, chosen, manual) {
   const box = $('sumRate');
   if (!box) return;
   const priceWrap = box.querySelector('.sum-rate-price');
@@ -3136,9 +3208,9 @@ function renderSumRate(r) {
 
   if (!multi && !dest) return setEmpty('—', '待匹配', '', '等待目的港与货量');
   if (multi) return setEmpty('—', '待核对', 'is-warn', '多票需逐票核对，不合并出价');
-  if (!r || !r.best) return setEmpty('—', '无表价', 'is-warn', `表价库里没有 ${dest} 的当前有效价`);
+  const b = chosen || (r && r.best);
+  if (!r || !b) return setEmpty('—', '无表价', 'is-warn', `表价库里没有 ${dest} 的当前有效价`);
 
-  const b = r.best;
   const chl = channelLabel(b.airline, b.transit) || b.airline || '—';
   priceWrap.classList.remove('is-empty');
   $('sumRatePrice').textContent = fmtPrice(b.final, b.pp, b.bare);
@@ -3152,7 +3224,7 @@ function renderSumRate(r) {
   meta.textContent = bits.join(' · ');
 
   const low = r.count > 1;
-  tag.textContent = low ? `共 ${r.count} 条 · 最低` : '命中 1 条';
+  tag.textContent = manual ? `共 ${r.count} 条 · 已选` : (low ? `共 ${r.count} 条 · 最低` : '命中 1 条');
   tag.className = 'sum-rate-tag is-ok';
 
   const old = box.querySelector('.sum-rate-cut');
@@ -3957,10 +4029,17 @@ function flushRateMatch() {
   updateRateMatch();
 }
 
+// 表价卡片选中态：key 标识卡片，sig 绑定目的港+货量；任一输入变化即失效，回落到最低价
+let _ratePick = null;  // { sig, key }
+function rateMatchSig(dest, w, v) { return dest + '|' + (w || '') + '|' + (v || ''); }
+function rateMatchKey(m) {
+  return [m.airline || '', m.transit || '', m.matchedDest || '', m.routing || '', m.final, m.sheetDate || '', m.weightKey || '', m.density || '', m.service || ''].join('|');
+}
+
 // 计算某票（目的港+毛重+体积）的表价参考 HTML：单票卡片与多票表格里的行共用同一套渲染
-function renderRateMatch(destIn, weightVal, volumeVal) {
+function renderRateMatch(destIn, weightVal, volumeVal, selKey) {
   const dest = String(destIn || '').trim().toUpperCase();
-  if (!dest) return { html: '', count: 0, best: null, dest: '' };
+  if (!dest) return { html: '', count: 0, best: null, dest: '', matches: [], picked: null };
   const { matches, missing, mutedHits, calc: c, wk, sheets } = collectMatches(dest, weightVal, volumeVal);
   const densityRatio = c.weight > 0 && c.volume > 0 ? c.weight / c.volume : 0;
   const dk = matchDensityKey(densityRatio);
@@ -3982,9 +4061,12 @@ function renderRateMatch(destIn, weightVal, volumeVal) {
       dbg += `<br><b>${esc(dest)} 没有任何表价行入库</b>（可能被灰色过滤掉，或表里没有）`;
     }
     dbg += `</div>`;
-    return { html: dbg, count: 0, best: null, dest };
+    return { html: dbg, count: 0, best: null, dest, matches: [], picked: null };
   }
-  let html = matches.map(m => {
+  const keys = matches.map(rateMatchKey);
+  const selIdx = selKey ? keys.indexOf(selKey) : -1;
+  const hasSel = selIdx >= 0;
+  let html = matches.map((m, i) => {
     const chl = channelLabel(m.airline, m.transit);
     const smallAdj = m.smallAdj || 0;
     const sr = m.smallRule;
@@ -4057,10 +4139,11 @@ function renderRateMatch(destIn, weightVal, volumeVal) {
         }).join(' · ') +
         '</div>';
     }
+    const active = hasSel ? i === selIdx : m.final === matches[0].final;
     return `
-    <div class="similar-item" style="${m.final === matches[0].final ? 'border-color:var(--primary);background:var(--primary-soft)' : ''}">
+    <div class="similar-item" data-rate-key="${esc(keys[i])}" title="点击选择这一档" style="cursor:pointer${active ? ';border-color:var(--primary);background:var(--primary-soft)' : ''}">
       <div class="similar-left">
-        <div>${titleLine}</div>
+        <div>${(hasSel && i === selIdx) ? '<span style="background:var(--primary);color:var(--on-primary);border-radius:4px;padding:1px 6px;font-size:11px;font-weight:700;margin-right:6px">已选</span>' : ''}${titleLine}</div>
         <div class="similar-meta">${metaLine}</div>
         ${neighborLine}
         ${variantsLine}
@@ -4088,26 +4171,41 @@ function renderRateMatch(destIn, weightVal, volumeVal) {
     }).join('');
     html += '</div>';
   }
-  return { html, count: matches.length, best: matches[0] || null, dest };
+  return { html, count: matches.length, best: matches[0] || null, dest, matches, picked: hasSel ? matches[selIdx] : null };
 }
 
-// 单票卡片：渲染 + 记录最低价（保存询价时写入表价栏）
+// 单票卡片：渲染 + 记录当前采用的价格（手动选中优先，保存询价时写入表价栏）
 function updateRateMatch() {
   const dest = $('fDest').value.trim().toUpperCase();
   const card = $('rateMatchCard');
-  if (!dest) { card.style.display = 'none'; renderSumRate(null); return; }
-  const r = renderRateMatch(dest, $('fWeight').value, $('fVolume').value);
-  const best = r.best;
-  window.__currentRatePrice = best ? best.final : null;
-  window.__currentRateAirline = best ? best.airline : null;
-  window.__currentRateTransit = best ? (best.transit || null) : null;
-  window.__currentRateDensity = best ? (best.density || null) : null;
+  if (!dest) { _ratePick = null; card.style.display = 'none'; renderSumRate(null); return; }
+  const weight = $('fWeight').value, volume = $('fVolume').value;
+  const sig = rateMatchSig(dest, weight, volume);
+  if (_ratePick && _ratePick.sig !== sig) _ratePick = null;
+  const r = renderRateMatch(dest, weight, volume, _ratePick ? _ratePick.key : null);
+  if (_ratePick && !r.picked) _ratePick = null;
+  const chosen = (_ratePick && r.picked) ? r.picked : r.best;
+  const manual = !!(_ratePick && r.picked);
+  window.__currentRatePrice = chosen ? chosen.final : null;
+  window.__currentRateAirline = chosen ? chosen.airline : null;
+  window.__currentRateTransit = chosen ? (chosen.transit || null) : null;
+  window.__currentRateDensity = chosen ? (chosen.density || null) : null;
   card.style.display = 'block';
   $('rateMatchCount').textContent = r.count + ' 条';
   $('rateMatchList').innerHTML = r.html;
-  renderSumRate(r);
+  renderSumRate(r, chosen, manual);
   stampSummary();
 }
+
+// 点表价参考卡片 → 右栏摘要与保存都改用这一档
+$('rateMatchList').addEventListener('click', e => {
+  const item = e.target.closest ? e.target.closest('.similar-item[data-rate-key]') : null;
+  if (!item) return;
+  const dest = $('fDest').value.trim().toUpperCase();
+  if (!dest) return;
+  _ratePick = { sig: rateMatchSig(dest, $('fWeight').value, $('fVolume').value), key: item.dataset.rateKey };
+  updateRateMatch();
+});
 
 // 外配参考：从历史报价记录里找同目的港、同重量档、已有外配成本价的记录，供参考/套用
 function updateOuterRef() {
@@ -4153,6 +4251,8 @@ function updateOuterRef() {
   });
 }
 
+// @line:end id=js/trade/quick-summary
+// @line:begin id=js/trade/inq-save
 // ---------- 保存 ----------
 // 从询价数据跳转到成本计算，自动填参数
 $('btnToCost').addEventListener('click', () => {
@@ -4209,12 +4309,15 @@ $('btnSave').addEventListener('click', () => {
   saveAll(all);
   updatePageHeads();   // 顶部"今日询价 / 待报价"要跟着变，否则新增后数字还停在旧值
   toast('已保存，现在可以去"询价流水"里填报价');
+  _ratePick = null;
   $('rawText').value = '';
   $('parsedCard').style.display = 'none';
   $('similarCard').style.display = 'none';
   ['fPieces','fWeight','fVolume','fDims','fCustomer','fRemark'].forEach(id => $(id).value = '');
 });
 
+// @line:end id=js/trade/inq-save
+// @line:begin id=js/trade/inq-list
 // ---------- 询价流水列表 ----------
 const LIST_PAGE = 200, LIST_STEP = 500;   // 列表分页：首次渲染最近 200 条，点“加载更多”再 +500
 let _listLimit = LIST_PAGE;
@@ -4302,6 +4405,8 @@ $('searchBox').addEventListener('input', () => {
 $('filterDays').addEventListener('change', renderList);
 $('filterStatus').addEventListener('change', renderList);
 
+// @line:end id=js/trade/inq-list
+// @line:begin id=js/trade/inq-detail
 // ---------- 详情弹窗（加报价） ----------
 function openDetail(id) {
   const all = loadAll();
@@ -4510,6 +4615,7 @@ document.addEventListener('keydown', (e) => {
   if (am && am.classList.contains('show')) am.classList.remove('show');
 });
 
+// @line:end id=js/trade/inq-detail
 // ---------- 数据管理 ----------
 $('btnExport').addEventListener('click', () => {
   const payload = {
@@ -4616,6 +4722,7 @@ $('btnWipe').addEventListener('click', () => {
   toast('已清空');
 });
 
+// @line:begin id=js/trade/rate-aux
 // AA 经 HNL 目的港池（202612 AA HNL出发.pdf）：值 = 价格归属 US / MXCA / SA；入口 LAX / PHX / ORD / DFW
 const AA_HNL_ZONE = {
   'ATL':'US','BDL':'US','BOS':'US','BWI':'US','CLE':'US','CLT':'US','CMH':'US','CVG':'US','DTW':'US','EWR':'US',
@@ -4731,6 +4838,8 @@ function findJLYvrSheet(sheets, isExpFn) {
   });
 }
 
+// @line:end id=js/trade/rate-aux
+// @line:begin id=js/trade/rate-store
 // ---------- 航司表价：存储 ----------
 const RATE_KEY = 'af_rate_sheets_v1';
 const rateStore = createStore(RATE_KEY, '/api/rates');
@@ -5396,6 +5505,8 @@ function parseUCRateSheet(worksheet) {
   return merged;
 }
 
+// @line:end id=js/trade/rate-store
+// @line:begin id=js/trade/rate-excel
 // ---------- UC文字版表价解析与更新 ----------
 // 解析UC文字版表价，返回 {date, baseDate, hubs:{}, transferRules:{}, miaAdj:number, remarks:[]}
 function parseUCTextUpdate(text) {
@@ -6588,6 +6699,8 @@ document.querySelectorAll('.rate-cat-tab').forEach(btn => {
   });
 });
 
+// @line:end id=js/trade/rate-excel
+// @line:begin id=js/trade/adj
 // ---------- 临时调价：存储与逻辑 ----------
 const ADJ_KEY = 'af_adjustments_v1';
 const adjStore = createStore(ADJ_KEY, '/api/adjustments');
@@ -6611,6 +6724,8 @@ function currentAdjFor(airline, transit, date) {
   ).reduce((sum, a) => sum + a.delta, 0);
 }
 
+// @line:end id=js/trade/adj
+// @line:begin id=js/trade/transfer-fee
 // ---------- 转运费（联程附加费）内置固定 ----------
 // LH 经 FRA 转运费（每 kg 固定，元/kg）。询价 LH 欧洲目的港 = FRA 表价 + 此费用；只需更新 LH 表价（含 FRA）即自动联动。
 const LH_TRANSFER_FEES = {
@@ -6789,6 +6904,8 @@ $('adjModalMask').addEventListener('click', (e) => {
   if (e.target === $('adjModalMask')) $('adjModalMask').classList.remove('show');
 });
 
+// @line:end id=js/trade/transfer-fee
+// @line:begin id=js/trade/quick-search
 // ---------- 快速查询（含目的港中文信息） ----------
 // IATA 三字码 → 中文信息（国家·州/省·城市）。覆盖业务常用目的港；未收录的只显示表价不显示中文。
 const AIRPORT_CN = {
@@ -6985,6 +7102,8 @@ function runQuickSearch() {
 
 $('btnQuickSearch').addEventListener('click', runQuickSearch);
 
+// @line:end id=js/trade/quick-search
+// @line:begin id=js/trade/ud-parse
 // ---------- 统配表价文字解析（托盘/散货 × 服务等级 × 重泡比重） ----------
 // 小货减价规则：kg 门槛 / 体积门槛 / 条件关系(and|or) / 减价额
 // 样例："单票500KG并且体积3方之内 单价-2/k"（and）、"500kg或3cbm以下平货 -1/K"（or）、"(500KG 以下小货 - 1)"
@@ -7777,6 +7896,8 @@ function parseUnifiedMain(text, rawText, ctx) {
   return { dest, date, ok: !!mainDensity['flat'], rows: [row] };
 }
 
+// @line:end id=js/trade/ud-parse
+// @line:begin id=js/trade/paste-parse
 // ---------- 粘贴识别文字表价 ----------
 // 从文字表价文本自动推断 航司代码 + 中转点/备注，免去每次手打
 function detectRateMeta(text) {
@@ -7827,6 +7948,8 @@ function parseDateFromFileName(name) {
   return '20' + m[3] + '-' + mon + '-' + String(day).padStart(2, '0');
 }
 
+// @line:end id=js/trade/paste-parse
+// @line:begin id=js/trade/parser-registry
 // ---------- 策略模式：文字表价 parser 注册表 ----------
 // 每个 entry: { key, label, detect(text), parse(text) }
 // 新增航司文字版时只需在此 push 一项，主流程自动识别
@@ -8143,6 +8266,8 @@ function openRateDetail(id) {
   $('modalMask').classList.add('show');
 }
 
+// @line:end id=js/trade/parser-registry
+// @line:begin id=js/trade/cost
 // ---------- 成本计算（完整货代版） ----------
 function ccRefresh() {
   const vol = parseFloat($('ccVolume').value) || 0;
@@ -8252,6 +8377,8 @@ $('ccCalcVol').addEventListener('click', () => {
   }
 });
 
+// @line:end id=js/trade/cost
+// @line:begin id=js/trade/cost-layout
 // ---------- 成本计算：版式切换（新版双栏 / 旧版表格） ----------
 // 新版只是旧版那张表的另一个投影：输入写回 cc* 再触发 input，结果由观察器镜像回来，计算逻辑仍只有 ccRefresh 一份
 (function initCvLayout() {
@@ -8520,6 +8647,7 @@ async function cloudSyncAll(silent) {
 }
 $('btnCloudSync').addEventListener('click', () => cloudSyncAll(false));
 
+// @line:end id=js/trade/cost-layout
 // 顶部刷新：强制刷新整页（带时间戳绕过浏览器/PWA 缓存），页面加载后会自动静默拉取云端最新数据
 function refreshUrl() {
   const sep = location.search ? '&' : '?';
