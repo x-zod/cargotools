@@ -1019,6 +1019,89 @@
   .cc-table td { padding: 9px 12px; }
   .cc-table tr:last-child td { border-bottom: none; }
 
+  /* ---------- 报价记录：月历视图 ---------- */
+  .inq-toolbar { display: flex; flex-direction: column; gap: 10px; }
+  .inq-toolbar-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .inq-toolbar-row #searchBox { flex: 1 1 200px; min-width: 0; width: auto; }
+  .inq-toolbar-row #filterStatus { flex: 0 0 auto; width: 118px; }
+  .inq-view-seg { flex: 0 0 auto; }
+  .inq-view-seg .seg-btn { height: 30px; padding: 0 14px; font-size: 13px; }
+  .inq-subbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .inq-cal-title { min-width: 96px; text-align: center; font-size: 14px; font-weight: 620; font-variant-numeric: tabular-nums; }
+  .inq-cal-sum { margin-left: auto; font-size: 12px; color: var(--text-3); white-space: nowrap; }
+  .cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .cal-week { margin-bottom: 6px; }
+  .cal-week span { text-align: center; font-size: 11.5px; color: var(--text-3); }
+  .cal-cell {
+    display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+    min-height: 82px; padding: 8px 9px; border: 1px solid transparent; border-radius: 10px;
+    background: var(--card); color: var(--text); text-align: left;
+    font-family: inherit; cursor: pointer;
+    transition: background .14s ease, border-color .14s ease, box-shadow .14s ease;
+  }
+  .cal-cell:hover { background: var(--row-hover); border-color: var(--border); }
+  .cal-cell:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+  .cal-cell.is-out { opacity: .45; }
+  .cal-cell.is-today { border-color: var(--primary); }
+  .cal-cell.is-sel { background: var(--primary-soft); border-color: var(--primary); opacity: 1; }
+  .cal-cell-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  .cal-dnum { font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+  .cal-cell.is-today .cal-dnum { color: var(--primary); }
+  .cal-cnt { font-size: 11px; font-weight: 620; color: var(--primary); background: var(--primary-soft); border-radius: 99px; padding: 1px 6px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  .cal-cnt::after { content: " 票"; }
+  .cal-cell.is-sel .cal-cnt { background: var(--panel); }
+  .cal-cust { font-size: 11px; line-height: 1.45; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal-day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .cal-day-title { font-size: 15px; font-weight: 620; }
+  .cal-day-title > span { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--text-3); }
+  .cal-group { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; overflow: hidden; }
+  .cal-group:last-child { margin-bottom: 0; }
+  .cal-group-head {
+    display: flex; align-items: center; gap: 8px; width: 100%; padding: 11px 12px;
+    background: transparent; border: none; color: var(--text); text-align: left;
+    font-family: inherit; cursor: pointer; transition: background .14s ease;
+  }
+  .cal-group-head:hover, .cal-group.is-open .cal-group-head { background: var(--row-hover); }
+  .cal-group-head:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ring); }
+  .cal-chev { flex: 0 0 14px; width: 14px; height: 14px; color: var(--text-3); transition: transform .15s ease; }
+  .cal-group.is-open .cal-chev { transform: rotate(90deg); }
+  .cal-cust-name { font-size: 13.5px; font-weight: 620; max-width: 42%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal-cust-name.is-blank { color: var(--text-3); font-weight: 500; }
+  .cal-cust-sub { flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal-cust-n { flex: 0 0 auto; font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .cal-rows { border-top: 1px solid var(--border); }
+  .cal-row {
+    display: grid; grid-template-columns: 58px minmax(0, 1.2fr) 108px 96px 86px 92px; align-items: center; gap: 12px;
+    padding: 9px 12px; border-bottom: 1px dashed var(--border); font-size: 13px; font-variant-numeric: tabular-nums;
+  }
+  .cal-row:last-child { border-bottom: none; }
+  .cal-row-head { padding-top: 7px; padding-bottom: 7px; font-size: 11.5px; color: var(--text-3); border-bottom-style: solid; }
+  .cal-row-head > :nth-child(n+3) { text-align: right; }
+  .cal-row > :nth-child(n+3) { text-align: right; }
+  .cal-row-dest b { font-size: 13.5px; }
+  .cal-row-qty { color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal-row-qty .cal-ratio { color: var(--text-3); margin-left: 6px; font-size: 11.5px; }
+  .cal-row .cell-sub { display: block; margin-top: 1px; font-size: 11px; line-height: 1.35; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal-row .cell-dash { color: var(--text-3); opacity: .5; }
+  .cal-row-op { text-align: right; }
+  @media (max-width: 720px) {
+    .inq-toolbar-row #filterStatus { flex: 1 1 100px; width: auto; }
+    .inq-cal-sum { margin-left: 0; width: 100%; }
+    .cal-week, .cal-grid { gap: 4px; }
+    .cal-cell { min-height: 58px; padding: 6px 5px; border-radius: 8px; }
+    .cal-cust { display: none; }
+    .cal-cell-top { flex-direction: column; align-items: flex-start; gap: 3px; }
+    .cal-cnt { padding: 0; background: transparent; font-size: 10.5px; border-radius: 0; }
+    .cal-cnt::after { content: none; }
+    .cal-row { grid-template-columns: 1fr 1fr; gap: 5px 12px; padding: 10px 12px; }
+    .cal-row-head { display: none; }
+    .cal-row-dest, .cal-row-qty, .cal-row-op { grid-column: 1 / -1; }
+    .cal-row > :nth-child(n+3) { text-align: left; }
+    .cal-row-op { text-align: right; }
+    .cal-row [data-l]::before { content: attr(data-l) " "; color: var(--text-3); font-size: 11.5px; }
+    .cal-cust-name { max-width: 52%; }
+  }
+
 /* @line:end id=css/trade/deal-grid */
   /* ---------- 表单控件 ---------- */
   /* select 原生下拉看着比输入框大半号，压到 13.5px 与 14px 输入框视觉齐平 */
@@ -1819,17 +1902,33 @@
   <div class="page-head">
     <div>
       <h1>报价记录</h1>
-      <p>按目的港、客户、时间段检索历史询价，点行进入详情与报价</p>
+      <p>按月历看每天询价，点日期按客户展开明细；切到列表可按关键词检索</p>
     </div>
     <div class="ph-chips" id="phList"></div>
   </div>
 
   <div class="card">
-    <div class="row row-3">
-      <div class="field" style="margin:0">
+    <div class="inq-toolbar">
+      <div class="inq-toolbar-row">
+        <div class="seg inq-view-seg" role="group" aria-label="切换视图">
+          <button class="seg-btn" type="button" data-inq-view="cal" aria-pressed="true">月历</button>
+          <button class="seg-btn" type="button" data-inq-view="list" aria-pressed="false">列表</button>
+        </div>
         <input id="searchBox" placeholder="搜索目的港 / 客户 / 备注">
+        <select id="filterStatus" aria-label="报价状态">
+          <option value="all">全部</option>
+          <option value="quoted">已有报价</option>
+          <option value="pending">未报价</option>
+        </select>
       </div>
-      <div class="field" style="margin:0">
+      <div class="inq-subbar" id="calBar">
+        <button class="btn btn-ghost btn-sm" type="button" id="calPrev" aria-label="上个月">‹ 上月</button>
+        <div class="inq-cal-title" id="calTitle"></div>
+        <button class="btn btn-ghost btn-sm" type="button" id="calNext" aria-label="下个月">下月 ›</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="calToday">回到本月</button>
+        <span class="inq-cal-sum" id="calSum"></span>
+      </div>
+      <div class="inq-subbar" id="listBar" style="display:none">
         <select id="filterDays">
           <option value="7">近7天</option>
           <option value="30" selected="">近30天</option>
@@ -1837,16 +1936,22 @@
           <option value="0">全部</option>
         </select>
       </div>
-      <div class="field" style="margin:0">
-        <select id="filterStatus">
-          <option value="all">全部</option>
-          <option value="quoted">已有报价</option>
-          <option value="pending">未报价</option>
-        </select>
-      </div>
     </div>
   </div>
-  <div class="card" id="listCard">
+
+  <div class="card" id="calCard">
+    <div class="cal-week">
+      <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="empty" id="calEmpty" style="display:none">本月没有匹配的询价记录</div>
+  </div>
+
+  <div class="card" id="calDayCard" style="display:none">
+    <div id="calDayBody"></div>
+  </div>
+
+  <div class="card" id="listCard" style="display:none">
     <table class="mobile-cards" id="listTable">
       <colgroup>
         <col class="c-date"><col class="c-dest"><col class="c-qty"><col class="c-ratio">
@@ -4322,6 +4427,9 @@ $('btnSave').addEventListener('click', () => {
 const LIST_PAGE = 200, LIST_STEP = 500;   // 列表分页：首次渲染最近 200 条，点“加载更多”再 +500
 let _listLimit = LIST_PAGE;
 let _lastFiltered = [];
+let _inqMode = 'cal';                     // cal=月历（默认） / list=列表
+const _inqCal = { ym: '', day: '', open: {} };   // ym 当前月；day 选中日；open = "日期|客户" -> true
+let _calGroupsLast = [];
 function rowHtml(r) {
   const c = calc(r.weight, r.volume);
   return `<tr data-id="${r.id}">
@@ -4346,16 +4454,12 @@ function updateMoreBar() {
     moreBox.innerHTML = '';
   }
 }
-function renderList(resetLimit) {
-  if (resetLimit !== false) _listLimit = LIST_PAGE;
+// 状态 + 关键词过滤（月历与列表共用；时间范围只在列表模式由 filterDays 叠加）
+function inqMatched() {
   const all = loadAll();
-  const days = parseInt($('filterDays').value);
   const status = $('filterStatus').value;
   const kw = $('searchBox').value.trim().toLowerCase();
-  const cutoff = days > 0 ? daysAgoStr(days) : '0000-00-00';
-
-  _lastFiltered = all.filter(r => {
-    if (r.date < cutoff) return false;
+  return all.filter(r => {
     if (status === 'quoted' && !r.customerPrice) return false;
     if (status === 'pending' && r.customerPrice) return false;
     if (kw) {
@@ -4364,6 +4468,12 @@ function renderList(resetLimit) {
     }
     return true;
   }).sort((a,b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+}
+function renderListTable(resetLimit) {
+  if (resetLimit !== false) _listLimit = LIST_PAGE;
+  const days = parseInt($('filterDays').value);
+  const cutoff = days > 0 ? daysAgoStr(days) : '0000-00-00';
+  _lastFiltered = inqMatched().filter(r => r.date >= cutoff);
 
   const tbody = $('listBody');
   tbody.classList.add('inq-compact');
@@ -4382,6 +4492,10 @@ function renderList(resetLimit) {
       if (tr) openDetail(tr.dataset.id);
     });
   }
+}
+function renderList(resetLimit) {
+  if (_inqMode === 'list') renderListTable(resetLimit);
+  else renderInqCal();
   updatePageHeads();
 }
 // “加载更多”：只追加新增行，不重渲染已有行（避免大数据量 O(n²)）
@@ -4393,6 +4507,187 @@ function appendMore() {
   }
   updateMoreBar();
 }
+// ---------- 报价记录：月历视图（点日期 → 按客户分组 → 点客户展开当日询价） ----------
+function _calYmd(dt) {
+  const y = dt.getFullYear(), m = String(dt.getMonth() + 1).padStart(2, '0'), d = String(dt.getDate()).padStart(2, '0');
+  return y + '-' + m + '-' + d;
+}
+// 周一开头的整周日期表，前后月补齐到整周
+function _calWeeks(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  const first = new Date(y, m - 1, 1);
+  const offset = (first.getDay() + 6) % 7;
+  const daysIn = new Date(y, m, 0).getDate();
+  const total = Math.ceil((offset + daysIn) / 7) * 7;
+  const cells = [];
+  for (let i = 0; i < total; i++) cells.push(_calYmd(new Date(y, m - 1, 1 - offset + i)));
+  return cells;
+}
+function _calCustName(r) { return String(r.customer || '').trim(); }
+function calGroupKey(day, name) { return day + '|' + name; }
+function calRowHtml(r) {
+  const c = calc(r.weight, r.volume);
+  const q = r.customerPrice;
+  const rate = r.ratePrice
+    ? '<span class="adopted-price">¥' + fmtNum(r.ratePrice, 2) + '</span>' +
+      ((r.rateAirline || r.rateTransit) ? '<span class="cell-sub">' + esc(r.rateAirline || '') + (r.rateTransit ? ' · ' + esc(r.rateTransit) : '') + '</span>' : '')
+    : '<span class="cell-dash">–</span>';
+  const outer = r.outerPrice
+    ? '<span style="color:var(--accent-ink)">¥' + fmtNum(r.outerPrice, 2) + '</span>' + (r.outerSupplier ? '<span class="cell-sub">' + esc(r.outerSupplier) + '</span>' : '')
+    : '<span class="cell-dash">–</span>';
+  const sell = q ? '<b style="color:var(--primary)">¥' + fmtNum(q, 2) + '</b>' : '<span class="cell-dash">–</span>';
+  return '<div class="cal-row">' +
+    '<div class="cal-row-dest" data-l="目的港"><b>' + esc(r.dest) + '</b></div>' +
+    '<div class="cal-row-qty" data-l="件数/重量/体积">' + (r.pieces || '-') + ' / ' + fmtNum(c.weight, 0) + ' / ' + fmtNum(c.volume, 2) +
+      (c.ratio > 0 ? '<span class="cal-ratio">1:' + fmtNum(c.ratio, 0) + '</span>' : '') + '</div>' +
+    '<div data-l="表价">' + rate + '</div>' +
+    '<div data-l="外配">' + outer + '</div>' +
+    '<div data-l="卖价">' + sell + '</div>' +
+    '<div class="cal-row-op"><button class="btn btn-ghost btn-sm" type="button" data-id="' + esc(r.id) + '">详情管理</button></div>' +
+  '</div>';
+}
+function drawInqDay(day, matched) {
+  const card = $('calDayCard'), body = $('calDayBody');
+  if (!day) { card.style.display = 'none'; body.innerHTML = ''; return; }
+  card.style.display = '';
+  const [y, m, d] = day.split('-').map(Number);
+  const wd = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][new Date(y, m - 1, d).getDay()];
+  const recs = matched.filter(r => r.date === day);
+  const groups = {};
+  recs.forEach(r => { const k = _calCustName(r); (groups[k] = groups[k] || []).push(r); });
+  const names = Object.keys(groups).sort((a, b) => {
+    if (!a !== !b) return a ? -1 : 1;   // 未填客户垫底
+    return groups[b].length - groups[a].length || a.localeCompare(b, 'zh-Hans-CN');
+  });
+  _calGroupsLast = names;
+  const quoted = recs.filter(r => r.customerPrice).length;
+  const namedN = names.filter(x => x).length;
+  let html = '<div class="cal-day-head">' +
+    '<div class="cal-day-title">' + m + '月' + d + '日 ' + wd +
+      '<span>共 ' + recs.length + ' 票 · 已报价 ' + quoted + ' · 未报价 ' + (recs.length - quoted) + ' · 客户 ' + namedN + ' 家</span></div>' +
+    '<button class="btn btn-ghost btn-sm" type="button" id="calDayClose">收起</button></div>';
+  if (!recs.length) {
+    html += '<div class="empty">这一天没有询价记录</div>';
+    body.innerHTML = html;
+    return;
+  }
+  html += '<div id="calDayGroups">';
+  names.forEach((name, gi) => {
+    const list = groups[name];
+    const key = calGroupKey(day, name);
+    const isOpen = !!_inqCal.open[key];
+    const dests = [];
+    list.forEach(r => { const dd = (r.dest || '').trim(); if (dd && dests.indexOf(dd) < 0) dests.push(dd); });
+    const destTxt = dests.length ? dests.slice(0, 3).join(' / ') + (dests.length > 3 ? ' +' + (dests.length - 3) : '') : '无目的港';
+    const q = list.filter(r => r.customerPrice).length;
+    html += '<div class="cal-group' + (isOpen ? ' is-open' : '') + '" data-g="' + gi + '">' +
+      '<button type="button" class="cal-group-head" data-g="' + gi + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '">' +
+        '<svg class="cal-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>' +
+        '<span class="cal-cust-name' + (name ? '' : ' is-blank') + '">' + (name ? esc(name) : '未填客户') + '</span>' +
+        '<span class="cal-cust-sub">' + esc(destTxt) + ' · 已报 ' + q + ' · 未报 ' + (list.length - q) + '</span>' +
+        '<span class="cal-cust-n">' + list.length + ' 票</span>' +
+      '</button>';
+    if (isOpen) {
+      html += '<div class="cal-rows">' +
+        '<div class="cal-row cal-row-head"><span>目的港</span><span>件数/重量/体积</span><span>表价</span><span>外配</span><span>卖价</span><span>操作</span></div>' +
+        list.map(calRowHtml).join('') + '</div>';
+    }
+    html += '</div>';
+  });
+  html += '</div>';
+  body.innerHTML = html;
+}
+function renderInqCal() {
+  const today = todayStr();
+  if (!_inqCal.ym) { _inqCal.ym = today.slice(0, 7); if (!_inqCal.day) _inqCal.day = today; }
+  const ym = _inqCal.ym;
+  const [y, m] = ym.split('-').map(Number);
+  const matched = inqMatched();
+  const cells = _calWeeks(ym);
+  const dayMap = {};
+  cells.forEach(ds => { dayMap[ds] = []; });
+  matched.forEach(r => { if (dayMap[r.date]) dayMap[r.date].push(r); });
+
+  let grid = '';
+  let mCount = 0, mQuoted = 0;
+  const mCust = {};
+  cells.forEach(ds => {
+    const recs = dayMap[ds] || [];
+    const inMonth = ds.slice(0, 7) === ym;
+    if (inMonth) {
+      mCount += recs.length;
+      recs.forEach(r => { if (r.customerPrice) mQuoted++; const cn = _calCustName(r); if (cn) mCust[cn] = 1; });
+    }
+    const cls = ['cal-cell'];
+    if (!inMonth) cls.push('is-out');
+    if (ds === today) cls.push('is-today');
+    if (ds === _inqCal.day) cls.push('is-sel');
+    let preview = '';
+    if (recs.length) {
+      const names = [];
+      recs.forEach(r => { const n = _calCustName(r); if (names.indexOf(n) < 0) names.push(n); });
+      preview = names.length === 1 ? (names[0] || '未填客户') : (names[0] || '未填客户') + ' 等 ' + names.length + ' 家';
+    }
+    grid += '<button type="button" class="' + cls.join(' ') + '" data-date="' + ds + '" title="' + ds + (recs.length ? ' · ' + recs.length + ' 票' : '') + '">' +
+      '<span class="cal-cell-top"><span class="cal-dnum">' + Number(ds.slice(8)) + '</span>' +
+        (recs.length ? '<span class="cal-cnt">' + recs.length + '</span>' : '') + '</span>' +
+      (preview ? '<span class="cal-cust">' + esc(preview) + '</span>' : '') +
+    '</button>';
+  });
+
+  $('calTitle').textContent = y + '年' + m + '月';
+  const outN = matched.length - mCount;
+  $('calSum').textContent = '本月 ' + mCount + ' 票 · 已报价 ' + mQuoted + ' · 未报价 ' + (mCount - mQuoted) +
+    ' · 客户 ' + Object.keys(mCust).length + ' 家' + (outN > 0 ? ' · 其他月份 ' + outN + ' 票' : '');
+  $('calGrid').innerHTML = grid;
+  $('calEmpty').style.display = mCount ? 'none' : 'block';
+  drawInqDay(_inqCal.day, matched);
+}
+function shiftInqMonth(delta) {
+  const [y, m] = _inqCal.ym.split('-').map(Number);
+  const dt = new Date(y, m - 1 + delta, 1);
+  _inqCal.ym = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
+  _inqCal.day = '';
+  renderInqCal();
+}
+function setInqMode(mode) {
+  _inqMode = mode === 'list' ? 'list' : 'cal';
+  document.querySelectorAll('.inq-view-seg .seg-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.inqView === _inqMode)));
+  $('calCard').style.display = _inqMode === 'cal' ? '' : 'none';
+  $('listCard').style.display = _inqMode === 'list' ? '' : 'none';
+  $('calBar').style.display = _inqMode === 'cal' ? '' : 'none';
+  $('listBar').style.display = _inqMode === 'list' ? '' : 'none';
+  if (_inqMode === 'list') $('calDayCard').style.display = 'none';
+  renderList(true);
+}
+$('calGrid').addEventListener('click', (e) => {
+  const cell = e.target.closest ? e.target.closest('.cal-cell[data-date]') : null;
+  if (!cell) return;
+  const ds = cell.dataset.date;
+  if (_inqCal.day === ds) { _inqCal.day = ''; renderInqCal(); return; }
+  _inqCal.day = ds;
+  if (_inqCal.ym !== ds.slice(0, 7)) _inqCal.ym = ds.slice(0, 7);
+  renderInqCal();
+  const card = $('calDayCard');
+  if (card && typeof card.scrollIntoView === 'function') card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
+$('calDayBody').addEventListener('click', (e) => {
+  const b = e.target.closest ? e.target.closest('button[data-id]') : null;
+  if (b) { openDetail(b.dataset.id); return; }
+  if (e.target && e.target.id === 'calDayClose') { _inqCal.day = ''; renderInqCal(); return; }
+  const h = e.target.closest ? e.target.closest('.cal-group-head') : null;
+  if (h) {
+    const name = _calGroupsLast[Number(h.dataset.g)];
+    if (name === undefined) return;
+    const key = calGroupKey(_inqCal.day, name);
+    if (_inqCal.open[key]) delete _inqCal.open[key]; else _inqCal.open[key] = true;
+    renderInqCal();
+  }
+});
+$('calPrev').addEventListener('click', () => shiftInqMonth(-1));
+$('calNext').addEventListener('click', () => shiftInqMonth(1));
+$('calToday').addEventListener('click', () => { const t = todayStr(); _inqCal.ym = t.slice(0, 7); _inqCal.day = t; renderInqCal(); });
+document.querySelectorAll('.inq-view-seg .seg-btn').forEach(btn => btn.addEventListener('click', () => setInqMode(btn.dataset.inqView)));
 // “加载更多”按钮（静态容器上一次性委托）
 $('listMore').addEventListener('click', (e) => {
   if (e.target.id === 'btnListMore') appendMore();
@@ -4404,7 +4699,6 @@ $('searchBox').addEventListener('input', () => {
 });
 $('filterDays').addEventListener('change', renderList);
 $('filterStatus').addEventListener('change', renderList);
-
 // @line:end id=js/trade/inq-list
 // @line:begin id=js/trade/inq-detail
 // ---------- 详情弹窗（加报价） ----------
