@@ -8517,7 +8517,7 @@ $('btnParsePasted').addEventListener('click', () => {
       `<div style="font-size:13px;color:var(--green)">✔ 识别到 <b>${esc(destTxt)}</b> ${isInter ? 'interline 目的港价格' : '统配表价'}（生效 ${res.date ? String(res.date).replace(/-/g,'/') : '未识别'}）</div>` +
       (isInter ? '' : `<div style="font-size:12.5px;color:var(--text-2);margin-top:4px">主价 = ${res.rows[0].service || '散货'}；参考价：${vNames}</div>`) +
       dateWarn + dualWarn +
-      `<div style="font-size:12px;color:var(--text-3);margin-top:4px">${isInter && d.querySelector('#rateTargetBox input[data-interline-target]')
+      `<div style="font-size:12px;color:var(--text-3);margin-top:4px">${isInter && document.querySelector('#rateTargetBox input[data-interline-target]')
         ? '已列出可补充的 HNL 现有表价（见预览区），勾选后点「保存表价」即可；不勾选则按上方航司/中转新建。'
         : ('已自动填入' + (meta.airline ? ('航司 <b>' + meta.airline + '</b> ') : '航司') + (meta.transit ? ('中转 <b>' + meta.transit + '</b> ') : '') + (meta.airline || meta.transit ? '，确认后点「保存表价」入库。' : '（未识别到航司/中转，请手动填写）'))}</div>`;
     toast(`✔ 识别到 ${destTxt}${isInter ? ' interline 价格' : ' 统配表价'}`);
