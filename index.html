@@ -1029,12 +1029,12 @@
   .inq-subbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .inq-cal-title { min-width: 96px; text-align: center; font-size: 14px; font-weight: 620; font-variant-numeric: tabular-nums; }
   .inq-cal-sum { margin-left: auto; font-size: 12px; color: var(--text-3); white-space: nowrap; }
-  .cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-  .cal-week { margin-bottom: 6px; }
-  .cal-week span { text-align: center; font-size: 11.5px; color: var(--text-3); }
+  .cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  .cal-week { margin-bottom: 4px; }
+  .cal-week span { text-align: center; font-size: 12.5px; color: var(--text-3); }
   .cal-cell {
-    display: flex; flex-direction: column; align-items: stretch; gap: 6px;
-    min-height: 82px; padding: 8px 9px; border: 1px solid transparent; border-radius: 10px;
+    display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+    min-height: 62px; padding: 8px 10px; border: 1px solid transparent; border-radius: 9px;
     background: var(--card); color: var(--text); text-align: left;
     font-family: inherit; cursor: pointer;
     transition: background .14s ease, border-color .14s ease, box-shadow .14s ease;
@@ -1045,15 +1045,14 @@
   .cal-cell.is-today { border-color: var(--primary); }
   .cal-cell.is-sel { background: var(--primary-soft); border-color: var(--primary); opacity: 1; }
   .cal-cell-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-  .cal-dnum { font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+  .cal-dnum { font-size: 16px; font-weight: 620; font-variant-numeric: tabular-nums; line-height: 1; }
   .cal-cell.is-today .cal-dnum { color: var(--primary); }
-  .cal-cnt { font-size: 11px; font-weight: 620; color: var(--primary); background: var(--primary-soft); border-radius: 99px; padding: 1px 6px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  .cal-cnt { font-size: 13px; font-weight: 650; color: var(--primary); background: var(--primary-soft); border-radius: 99px; padding: 1px 8px; line-height: 1.4; font-variant-numeric: tabular-nums; }
   .cal-cnt::after { content: " 票"; }
   .cal-cell.is-sel .cal-cnt { background: var(--panel); }
-  .cal-cust { font-size: 11px; line-height: 1.45; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal-cust { font-size: 13px; line-height: 1.35; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cal-day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
   .cal-day-title { font-size: 15px; font-weight: 620; }
-  .cal-day-title > span { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--text-3); }
   .cal-group { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; overflow: hidden; }
   .cal-group:last-child { margin-bottom: 0; }
   .cal-group-head {
@@ -1088,10 +1087,11 @@
     .inq-toolbar-row #filterStatus { flex: 1 1 100px; width: auto; }
     .inq-cal-sum { margin-left: 0; width: 100%; }
     .cal-week, .cal-grid { gap: 4px; }
-    .cal-cell { min-height: 58px; padding: 6px 5px; border-radius: 8px; }
+    .cal-cell { min-height: 52px; padding: 6px 5px; border-radius: 8px; }
     .cal-cust { display: none; }
+    .cal-dnum { font-size: 15px; }
     .cal-cell-top { flex-direction: column; align-items: flex-start; gap: 3px; }
-    .cal-cnt { padding: 0; background: transparent; font-size: 10.5px; border-radius: 0; }
+    .cal-cnt { padding: 0; background: transparent; font-size: 12px; border-radius: 0; }
     .cal-cnt::after { content: none; }
     .cal-row { grid-template-columns: 1fr 1fr; gap: 5px 12px; padding: 10px 12px; }
     .cal-row-head { display: none; }
@@ -1138,6 +1138,21 @@
   body[data-mode="dark"] input[type="date"]::-webkit-calendar-picker-indicator {
     filter: invert(1) brightness(1.3);
   }
+  /* 原生日期框的显示格式随浏览器语言，无法用 CSS 改：保留原控件（值/焦点/选择器不变），上层浮层统一显示 YYYY/MM/DD */
+  .date-wrap { position: relative; display: block; width: 100%; }
+  .date-wrap > input[type="date"] { color: transparent; caret-color: transparent; }
+  .date-wrap > input[type="date"]::-webkit-datetime-edit,
+  .date-wrap > input[type="date"]::-webkit-datetime-edit-fields-wrapper { color: transparent; }
+  .date-wrap > input[type="date"]::placeholder { color: transparent; }
+  .date-wrap > input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0; }
+  .date-view {
+    position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    display: flex; align-items: center; gap: 6px; overflow: hidden;
+    color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .date-view.is-empty { color: var(--text-3); opacity: .8; }
+  .date-view > .date-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .date-view > svg { flex: 0 0 auto; width: 15px; height: 15px; margin-left: auto; color: var(--text-3); }
   .field label { font-size: 11.5px; letter-spacing: .01em; margin-bottom: 5px; }
 
   /* ---------- 按钮 ---------- */
@@ -3019,15 +3034,8 @@ function updatePageHeads() {
                   phChip('近 7 天', recent) +
                   phChip('待报价', pending, pending ? 'accent' : '');
   }
-  // 报价记录：总数 / 已报价 / 未报价
-  const l = $('phList');
-  if (l) {
-    const all = loadAll();
-    const quoted = all.filter(inqQuoted).length;
-    l.innerHTML = phChip('累计记录', all.length) +
-                  phChip('已报价', quoted, quoted ? 'green' : '') +
-                  phChip('未报价', all.length - quoted, (all.length - quoted) ? 'accent' : '');
-  }
+  // 报价记录页头芯片：月历汇总已展示，不再重复
+
   // 航司表价：有效 / 已过期 / 生效调价
   const rt = $('phRates');
   if (rt) {
@@ -3326,7 +3334,7 @@ function renderSumRate(r, chosen, manual) {
   if (wtLbl) bits.push(wtLbl);
   const denLbl = b.density ? (DENSITY_LABEL[b.density] ? dTierLabel(DENSITY_LABEL[b.density]) : dTierLabel(b.density)) : '';
   if (denLbl) bits.push(denLbl);
-  if (b.sheetDate) bits.push(String(b.sheetDate).slice(-5) + ' 生效');
+  if (b.sheetDate) bits.push(String(b.sheetDate).slice(-5).replace('-', '/') + ' 生效');
   meta.textContent = bits.join(' · ');
 
   const low = r.count > 1;
@@ -3431,7 +3439,7 @@ function updateSimilar() {
     return `<div class="similar-item">
       <div class="similar-left">
         <div><b>${esc(s.dest)}</b> · ${esc(s.pieces||'-')}件 · 毛重${fmtNum(c.weight,1)}kg · ${fmtNum(c.volume,2)}方 · 计费重${fmtNum(c.chargeW,0)}kg</div>
-        <div class="similar-meta">${esc(s.date)} · ${esc(s.customer||'')} ${s.remark?('· '+esc(s.remark)):''}</div>
+        <div class="similar-meta">${esc((s.date||'').replace(/-/g,'/'))} · ${esc(s.customer||'')} ${s.remark?('· '+esc(s.remark)):''}</div>
       </div>
       <div class="similar-price">
         ¥${s.customerPrice?fmtNum(s.customerPrice,2):'-'}<small>/kg</small>
@@ -4160,7 +4168,7 @@ function renderRateMatch(destIn, weightVal, volumeVal, selKey) {
     if (guaRows.length) {
       dbg += `<br><b>${esc(dest)} 在库明细：</b>`;
       guaRows.forEach(({sheet,row}) => {
-        dbg += `<br>· ${esc(sheet.airline)} (${esc(sheet.date)}) 显示名"${esc(row.dest)}"<br>&nbsp;&nbsp;标准价=${esc(JSON.stringify(row.prices||{}))}<br>&nbsp;&nbsp;比重价=${esc(JSON.stringify(row.densityPrices||{}))}`;
+        dbg += `<br>· ${esc(sheet.airline)} (${esc((sheet.date||'').replace(/-/g,'/'))}) 显示名"${esc(row.dest)}"<br>&nbsp;&nbsp;标准价=${esc(JSON.stringify(row.prices||{}))}<br>&nbsp;&nbsp;比重价=${esc(JSON.stringify(row.densityPrices||{}))}`;
       });
       dbg += `<br>本次询价：毛重 ${c.weight}kg → ${wtQ(matchWeightKey(c.weight > 0 ? c.weight : c.chargeW))}（运价列按毛重），计费重 ${c.chargeW}kg（计费），密度比 ${densityRatio.toFixed(0)} → ${dTierLabel(DENSITY_LABEL[dk]||dk||'—')}`;
     } else {
@@ -4200,7 +4208,7 @@ function renderRateMatch(destIn, weightVal, volumeVal, selKey) {
     }
     if (m.ucNote) extras.push(m.ucNote);
     if (extras.length) titleLine += ` | ${extras.map(esc).join(' | ')}`;
-    let metaLine = `表价生效 ${esc(m.sheetDate)}`;
+    let metaLine = `表价生效 ${esc((m.sheetDate||'').replace(/-/g,'/'))}`;
     if (isUC) {
       const remark = m.remark || '';
       const ue = [];
@@ -4265,7 +4273,7 @@ function renderRateMatch(destIn, weightVal, volumeVal, selKey) {
     html += '<div style="font-weight:600;margin-bottom:6px">⚠ 同目的港其他档有效价格（供参考）：</div>';
     missing.forEach(m => {
       const chl = channelLabel(m.airline, m.transit);
-      html += `<div style="margin:2px 0"><b>${esc(chl || m.airline)}</b>${(m.transit && !chl)?`<span style="color:var(--accent-ink);font-size:11px">(${esc(m.transit)})</span>`:''} ${esc(m.matchedDest)}：${esc(m.avail)} <span style="color:var(--text-3)">（${esc(m.sheetDate)}）</span></div>`;
+      html += `<div style="margin:2px 0"><b>${esc(chl || m.airline)}</b>${(m.transit && !chl)?`<span style="color:var(--accent-ink);font-size:11px">(${esc(m.transit)})</span>`:''} ${esc(m.matchedDest)}：${esc(m.avail)} <span style="color:var(--text-3)">（${esc((m.sheetDate||'').replace(/-/g,'/'))}）</span></div>`;
     });
     html += '</div>';
   }
@@ -4273,7 +4281,7 @@ function renderRateMatch(destIn, weightVal, volumeVal, selKey) {
     html += '<div style="margin-top:10px;padding:9px 14px;background:var(--red-soft);border:1px solid var(--red-border);border-radius:6px;font-size:12.5px;color:var(--red)">';
     html += mutedHits.map(m => {
       const chl = channelLabel(m.airline, m.transit) || m.airline;
-      return `<div style="margin:2px 0"><b>${esc(chl)}</b> ${esc(m.dest)}：市价忽略，暂不出价${m.until ? '（至 ' + esc(m.until) + '）' : ''}${m.note && m.note !== '市价忽略' ? '，' + esc(m.note) : ''}</div>`;
+      return `<div style="margin:2px 0"><b>${esc(chl)}</b> ${esc(m.dest)}：市价忽略，暂不出价${m.until ? '（至 ' + esc((m.until||'').replace(/-/g,'/')) + '）' : ''}${m.note && m.note !== '市价忽略' ? '，' + esc(m.note) : ''}</div>`;
     }).join('');
     html += '</div>';
   }
@@ -4338,7 +4346,7 @@ function updateOuterRef() {
     return `
     <div class="similar-item">
       <div class="similar-left">
-        <div><b>${esc(r.outerSupplier || '外配')}</b> · <span style="color:var(--text-2)">${esc(r.date)}${days!=null&&days>=0?('（'+days+'天前）'):''}</span></div>
+        <div><b>${esc(r.outerSupplier || '外配')}</b> · <span style="color:var(--text-2)">${esc((r.date||'').replace(/-/g,'/'))}${days!=null&&days>=0?('（'+days+'天前）'):''}</span></div>
         <div class="similar-meta">${WEIGHT_LABEL[wk]}档 · 计费重 ${fmtNum(calc(r.weight,r.volume).chargeW,0)}kg${r.customer?(' · '+esc(r.customer)):''}</div>
       </div>
       <div style="display:flex;align-items:center;gap:10px">
@@ -4437,7 +4445,7 @@ function inqDealt(r) { return !!(r && r.customerPrice); }
 function rowHtml(r) {
   const c = calc(r.weight, r.volume);
   return `<tr data-id="${r.id}">
-      <td data-label="日期">${r.date.slice(5)}</td>
+      <td data-label="日期">${(r.date||'').slice(5).replace('-', '/')}</td>
       <td data-label="目的港"><b>${esc(r.dest)}</b></td>
       <td data-label="件数/重量/体积">${r.pieces||'-'} / ${fmtNum(c.weight,0)} / ${fmtNum(c.volume,2)}</td>
       <td data-label="比例">${c.ratio>0?('1:'+fmtNum(c.ratio,0)):'-'}</td>
@@ -4565,13 +4573,8 @@ function drawInqDay(day, matched) {
     return groups[b].length - groups[a].length || a.localeCompare(b, 'zh-Hans-CN');
   });
   _calGroupsLast = names;
-  const quoted = recs.filter(inqQuoted).length;
-  const dealt = recs.filter(inqDealt).length;
-  const namedN = names.filter(x => x).length;
   let html = '<div class="cal-day-head">' +
-    '<div class="cal-day-title">' + m + '月' + d + '日 ' + wd +
-      '<span>共 ' + recs.length + ' 票 · 已报价 ' + quoted + ' · 未报价 ' + (recs.length - quoted) +
-        (dealt ? ' · 已成交 ' + dealt : '') + ' · 客户 ' + namedN + ' 家</span></div>' +
+    '<div class="cal-day-title">' + day.replace(/-/g, '/') + ' ' + wd + '</div>' +
     '<button class="btn btn-ghost btn-sm" type="button" id="calDayClose">收起</button></div>';
   if (!recs.length) {
     html += '<div class="empty">这一天没有询价记录</div>';
@@ -4586,13 +4589,12 @@ function drawInqDay(day, matched) {
     const dests = [];
     list.forEach(r => { const dd = (r.dest || '').trim(); if (dd && dests.indexOf(dd) < 0) dests.push(dd); });
     const destTxt = dests.length ? dests.slice(0, 3).join(' / ') + (dests.length > 3 ? ' +' + (dests.length - 3) : '') : '无目的港';
-    const q = list.filter(inqQuoted).length;
     const dq = list.filter(inqDealt).length;
     html += '<div class="cal-group' + (isOpen ? ' is-open' : '') + '" data-g="' + gi + '">' +
       '<button type="button" class="cal-group-head" data-g="' + gi + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '">' +
         '<svg class="cal-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>' +
         '<span class="cal-cust-name' + (name ? '' : ' is-blank') + '">' + (name ? esc(name) : '未填客户') + '</span>' +
-        '<span class="cal-cust-sub">' + esc(destTxt) + ' · 已报 ' + q + ' · 未报 ' + (list.length - q) + (dq ? ' · 已成交 ' + dq : '') + '</span>' +
+        '<span class="cal-cust-sub">' + esc(destTxt) + (dq ? ' · 已成交 ' + dq : '') + '</span>' +
         '<span class="cal-cust-n">' + list.length + ' 票</span>' +
       '</button>';
     if (isOpen) {
@@ -4636,16 +4638,16 @@ function renderInqCal() {
       recs.forEach(r => { const n = _calCustName(r); if (names.indexOf(n) < 0) names.push(n); });
       preview = names.length === 1 ? (names[0] || '未填客户') : (names[0] || '未填客户') + ' 等 ' + names.length + ' 家';
     }
-    grid += '<button type="button" class="' + cls.join(' ') + '" data-date="' + ds + '" title="' + ds + (recs.length ? ' · ' + recs.length + ' 票' : '') + '">' +
+    grid += '<button type="button" class="' + cls.join(' ') + '" data-date="' + ds + '" title="' + ds.replace(/-/g, '/') + (recs.length ? ' · ' + recs.length + ' 票' : '') + '">' +
       '<span class="cal-cell-top"><span class="cal-dnum">' + Number(ds.slice(8)) + '</span>' +
         (recs.length ? '<span class="cal-cnt">' + recs.length + '</span>' : '') + '</span>' +
       (preview ? '<span class="cal-cust">' + esc(preview) + '</span>' : '') +
     '</button>';
   });
 
-  $('calTitle').textContent = y + '年' + m + '月';
+  $('calTitle').textContent = y + '/' + String(m).padStart(2, '0');
   const outN = matched.length - mCount;
-  $('calSum').textContent = '本月 ' + mCount + ' 票 · 已报价 ' + mQuoted + ' · 未报价 ' + (mCount - mQuoted) +
+  $('calSum').textContent = '本月 ' + mCount + ' 票 · 已报价 ' + mQuoted +
     (mDealt ? ' · 已成交 ' + mDealt : '') +
     ' · 客户 ' + Object.keys(mCust).length + ' 家' + (outN > 0 ? ' · 其他月份 ' + outN + ' 票' : '');
   $('calGrid').innerHTML = grid;
@@ -4716,7 +4718,7 @@ function openDetail(id) {
   const r = all.find(x => x.id === id);
   if (!r) return;
   const c = calc(r.weight, r.volume);
-  $('modalTitle').textContent = `${r.dest} · ${r.date}${r.customer?(' · '+r.customer):''}`;
+  $('modalTitle').textContent = `${r.dest} · ${String(r.date||'').replace(/-/g,'/')}${r.customer?(' · '+r.customer):''}`;
   $('modalBody').innerHTML = `
     <div class="qty-info">
       <div class="qty-line">
@@ -4754,7 +4756,7 @@ function openDetail(id) {
       <div class="price-row">
         <span class="price-label">表价</span>
         <span style="color:var(--primary);font-size:16px">${r.ratePrice?('¥'+fmtNum(r.ratePrice,2)+' /kg'):'-'}</span>
-        ${r.rateAirline?`<span class="price-meta">${esc(r.rateAirline)}${r.rateTransit?(' · '+esc(r.rateTransit)):''}${r.rateDensity?(' · '+DENSITY_LABEL[r.rateDensity]):''}${r.rateDate?(' · '+esc(r.rateDate)):''}</span>`:''}
+        ${r.rateAirline?`<span class="price-meta">${esc(r.rateAirline)}${r.rateTransit?(' · '+esc(r.rateTransit)):''}${r.rateDensity?(' · '+DENSITY_LABEL[r.rateDensity]):''}${r.rateDate?(' · '+esc(r.rateDate.replace(/-/g,'/'))):''}</span>`:''}
         <button class="btn btn-ghost btn-sm btn-mini" id="btnReMatchRate" title="用当前已导入表价重新匹配此票">更新</button>
       </div>
       <div class="price-row price-edit">
@@ -4794,7 +4796,7 @@ function openDetail(id) {
     pastBox.innerHTML = '<div style="font-weight:600;margin-bottom:4px">同票历史价格（' + esc(r.dest) + ' / ' + esc(r.pieces||'-') + '件 / ' + fmtNum(r.weight,1) + 'kg / ' + fmtNum(r.volume,2) + 'CBM）</div>' +
       past.slice(0, 8).map(x =>
         '<div style="display:flex;gap:14px;font-size:12.5px;color:var(--text-2);border-top:1px solid var(--border);padding:5px 0;align-items:center">' +
-        '<span style="width:88px;flex-shrink:0">' + esc(x.date) + '</span>' +
+        '<span style="width:88px;flex-shrink:0">' + esc((x.date||'').replace(/-/g,'/')) + '</span>' +
         '<span style="color:var(--primary)">表价' + (x.ratePrice != null ? '¥' + fmtNum(x.ratePrice,2) : '-') + '</span>' +
         '<span style="color:var(--accent-ink)">外配' + (x.outerPrice != null ? '¥' + fmtNum(x.outerPrice,2) : '-') + '</span>' +
         '<span style="color:var(--primary)">卖价' + (x.customerPrice != null ? '¥' + fmtNum(x.customerPrice,2) : '-') + '</span>' +
@@ -4939,7 +4941,7 @@ $('btnExportCSV').addEventListener('click', () => {
   const today = todayStr();
   const inqRows = loadAll().map(r => {
     const c = calc(r.weight, r.volume);
-    return [r.date||'', r.dest||'', r.pieces||'', r.weight||'', r.volume||'', c.chargeW, WEIGHT_LABEL[matchWeightKey(r.weight > 0 ? r.weight : c.chargeW)]||'', r.ratePrice!=null?r.ratePrice:'', r.rateAirline||'', r.outerPrice!=null?r.outerPrice:'', r.outerSupplier||'', r.customerPrice!=null?r.customerPrice:'', r.customer||'', (r.remark||'').replace(/\n/g,' ')].map(csvEsc).join(',');
+    return [(r.date||'').replace(/-/g,'/'), r.dest||'', r.pieces||'', r.weight||'', r.volume||'', c.chargeW, WEIGHT_LABEL[matchWeightKey(r.weight > 0 ? r.weight : c.chargeW)]||'', r.ratePrice!=null?r.ratePrice:'', r.rateAirline||'', r.outerPrice!=null?r.outerPrice:'', r.outerSupplier||'', r.customerPrice!=null?r.customerPrice:'', r.customer||'', (r.remark||'').replace(/\n/g,' ')].map(csvEsc).join(',');
   });
   const inqHeader = ['日期','目的港','件数','毛重kg','体积m³','计费重kg','重量档','表价¥/kg','表价航司','外配成本¥/kg','外配供应商','卖价¥/kg','客户','备注'].join(',');
   const inqCsv = inqHeader + '\n' + inqRows.join('\n');
@@ -4948,9 +4950,9 @@ $('btnExportCSV').addEventListener('click', () => {
   // CSV 导出：报价记录在上，表价长表在下（航司/生效日/目的港/重量档/价格，含比重档）
   const rateRows = [];
   loadRates().forEach(s => {
-    const exp = s.expired ? '已过期' : (s.expiry ? '至'+s.expiry : '未设到期');
+    const exp = s.expired ? '已过期' : (s.expiry ? '至'+s.expiry.replace(/-/g,'/') : '未设到期');
     (s.rows||[]).forEach(r => {
-      const base = { airline:s.airline, date:s.date, expiry:exp, dest:(r.dest||'').trim() };
+      const base = { airline:s.airline, date:(s.date||'').replace(/-/g,'/'), expiry:exp, dest:(r.dest||'').trim() };
       WEIGHT_ORDER.forEach(k => { if (r.prices && r.prices[k]!=null) rateRows.push([...Object.values(base), WEIGHT_LABEL[k], r.prices[k], '', ''].map(csvEsc).join(',')); });
       if (r.densityPrices) Object.keys(r.densityPrices).forEach(dk => {
         const dl = DENSITY_LABEL[dk] || dk;
@@ -6098,7 +6100,7 @@ function applyUCTextUpdate(baseRows, textUpdate) {
         newRow.prices = allPrices;
         newRow.densityPrices = dp;
         // 同一生效日多次导入（如完整版后再补一条单段覆盖）时备注去重
-        const updNote = '文字版更新:' + textUpdate.date;
+        const updNote = '文字版更新:' + String(textUpdate.date).replace(/-/g,'/');
         if (!newRow.remarks.includes(updNote)) newRow.remarks.push(updNote);
         updated = true;
       }
@@ -6113,7 +6115,7 @@ function applyUCTextUpdate(baseRows, textUpdate) {
         newRow.prices = { w100: hubSpot + meta.add };
         newRow.densityPrices = {};
         delete newRow.densityDef;
-        newRow.remarks.push('文字版更新:' + textUpdate.date + ' 经' + meta.hub + '+' + meta.add + '(' + (meta.gwType === 'truck' ? '卡转' : '空转') + ')');
+        newRow.remarks.push('文字版更新:' + String(textUpdate.date).replace(/-/g,'/') + ' 经' + meta.hub + '+' + meta.add + '(' + (meta.gwType === 'truck' ? '卡转' : '空转') + ')');
         // 卡转记录有空转运费(airAdd)时，动态计算空转价=枢纽港新价格+airAdd
         if (meta.gwType === 'truck' && meta.airAdd !== undefined) {
           newRow.remarks.push('空转价=' + (hubSpot + meta.airAdd));
@@ -6173,7 +6175,7 @@ function applyUCTextUpdate(baseRows, textUpdate) {
         const priceInfo = [];
         priceInfo.push('货机开口价' + normalW100);
         if (swapW100 !== null) priceInfo.push('货机swap价' + swapW100);
-        newRow.remarks.push('文字版更新:' + textUpdate.date + ' 经' + transferHub + '转(' + priceInfo.join('/') + ')');
+        newRow.remarks.push('文字版更新:' + String(textUpdate.date).replace(/-/g,'/') + ' 经' + transferHub + '转(' + priceInfo.join('/') + ')');
         updated = true;
       } else if ((meta.baseGW === 'MIA' || r.transit === 'MIA') && meta.miaNormal !== null && meta.miaNormal !== undefined) {
         // MIA 二程行调价基准：swap 价优先（VCP 等 PVG-LAX-MIA-XXX 实际走 LAX 货机，主价即 swap 价），
@@ -6188,7 +6190,7 @@ function applyUCTextUpdate(baseRows, textUpdate) {
           if (k.startsWith('d')) dp[k] = { w100: miaBase + (miaAdjMap[k] || 0) };
         });
         newRow.densityPrices = dp;
-        newRow.remarks.push('文字版更新:' + textUpdate.date + (miaHasSwap ? ' MIA swap价' : ' MIA字面价') + miaBase
+        newRow.remarks.push('文字版更新:' + String(textUpdate.date).replace(/-/g,'/') + (miaHasSwap ? ' MIA swap价' : ' MIA字面价') + miaBase
           + (w100Adj ? (' +100' + (w100Adj > 0 ? '+' : '') + w100Adj) : '')
           + (Object.keys(dp).length ? ' 各档' + Object.keys(dp).map(k => '1:' + k.substring(1) + (miaAdjMap[k] ? (miaAdjMap[k] > 0 ? '+' : '') + miaAdjMap[k] : '0')).join('/') : ''));
         updated = true;
@@ -6220,7 +6222,7 @@ function applyUCTextUpdate(baseRows, textUpdate) {
         const desc = hasMiaMap
           ? Object.keys(miaAdjMap).map(k => (k === 'w100' ? '+100' : '1:' + k.substring(1)) + (miaAdjMap[k] > 0 ? '+' : '') + miaAdjMap[k]).join(' ')
           : ('MIA' + (miaAdj > 0 ? '+' : '') + miaAdj);
-        newRow.remarks.push('文字版更新:' + textUpdate.date + ' ' + desc);
+        newRow.remarks.push('文字版更新:' + String(textUpdate.date).replace(/-/g,'/') + ' ' + desc);
       }
       updated = true;
     }
@@ -6839,10 +6841,10 @@ function rateRowHtml(s, inArchive) {
   const manuallyExpired = s.expired === true;              // 手动标记过期
   const isExpired = autoExpired || manuallyExpired;
   const expLabel = autoExpired
-    ? `<span class="tag tag-red">已到期 ${esc(s.expiry)}</span>`
+    ? `<span class="tag tag-red">已到期 ${esc(s.expiry.replace(/-/g,'/'))}</span>`
     : manuallyExpired
       ? `<span class="tag tag-red">已过期(手动)</span>`
-      : (s.expiry ? esc(s.expiry) : '<span style="color:var(--text-3);font-size:12px">未设置</span>');
+      : (s.expiry ? esc(s.expiry.replace(/-/g,'/')) : '<span style="color:var(--text-3);font-size:12px">未设置</span>');
   // 未设到期日且未过期的，给"过期"按钮；已过期的给"恢复"；四个按钮一行
   let actBtns = `
       <div class="rate-actions">
@@ -6854,7 +6856,7 @@ function rateRowHtml(s, inArchive) {
   return `
     <tr style="${isExpired && !inArchive ? 'opacity:.55' : ''}">
       <td data-label="航司"><b>${esc(s.airline)}</b>${s.transit?`<span style="display:block;font-size:11px;color:var(--accent-ink)">${esc(s.transit)}</span>`:''} ${adjTag}${isExpired&&!inArchive?'<span style="display:block;color:var(--red);font-size:11px">已过期</span>':''}</td>
-      <td data-label="生效日">${esc(s.date)}</td>
+      <td data-label="生效日">${esc((s.date||'').replace(/-/g,'/'))}</td>
       <td data-label="到期日">${expLabel}</td>
       <td data-label="操作">${actBtns}</td>
     </tr>`;
@@ -6880,7 +6882,7 @@ function rateActionsHandler(e) {
   }
   if (act === 'expire') {
     const s = loadRates().find(x => x.id === id); if (!s) return;
-    if (!confirm(`确认将 ${s.airline} ${s.date} 这张表价标记为过期？\n过期后不再参与询价匹配。`)) return;
+    if (!confirm(`确认将 ${s.airline} ${String(s.date||'').replace(/-/g,'/')} 这张表价标记为过期？\n过期后不再参与询价匹配。`)) return;
     const t = loadRates().find(x => x.id === id); if (!t) return;
     t.expired = true; saveRates(loadRates()); renderRateList(); toast('已将该表价标记为过期，不再参与匹配'); return;
   }
@@ -6907,7 +6909,7 @@ function renderExpiredArchive(expired) {
     ).join('')}</div>` +
     keys.map(k => {
       const list = byAirline[k].slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-      const latest = list[0].date ? ` · 最新 ${esc(list[0].date)}` : '';
+      const latest = list[0].date ? ` · 最新 ${esc(String(list[0].date).replace(/-/g,'/'))}` : '';
       return `<div class="expired-group" data-airline="${esc(k)}" style="display:${_expiredAirline === k ? 'block' : 'none'}">
       <div class="expired-group-head"><b>${esc(k)}</b><span>${list.length} 张${latest}</span></div>
       <table class="mobile-cards archive-table">
@@ -7179,14 +7181,14 @@ function renderAdjList() {
         : cov.sameAirline
           ? '<span style="color:var(--red)">中转点与现有表价不一致，不会生效</span>'
           : '<span style="color:var(--red)">该航司没有任何表价，不会生效</span>';
-    const future = a.date && a.date > today ? ` · <span style="color:var(--accent-ink)">${esc(a.date)} 起生效</span>` : '';
+    const future = a.date && a.date > today ? ` · <span style="color:var(--accent-ink)">${esc(a.date.replace(/-/g,'/'))} 起生效</span>` : '';
     const done = dim ? ' · <span style="color:var(--text-3)">已到期</span>' : '';
     return `
     <div class="similar-item"${dim ? ' style="opacity:.62"' : ''}>
       <div class="similar-left">
         <b>${esc(String(a.airline||'').trim())}${a.transit ? '·' + esc(a.transit) : '（全部中转点）'}</b>
         <span style="margin-left:8px">${a.delta>0?'+':''}${a.delta} 元/kg</span>
-        <div class="similar-meta">生效 ${esc(a.date||'')}${a.expiry ? ' 至 '+esc(a.expiry) : '（长期）'}${a.expiry===today?' · <span style="color:var(--accent-ink)">今天到期</span>':''}${done}${dim ? '' : ' · ' + covText}${future}</div>
+        <div class="similar-meta">生效 ${esc((a.date||'').replace(/-/g,'/'))}${a.expiry ? ' 至 '+esc(a.expiry.replace(/-/g,'/')) : '（长期）'}${a.expiry===today?' · <span style="color:var(--accent-ink)">今天到期</span>':''}${done}${dim ? '' : ' · ' + covText}${future}</div>
       </div>
       <button class="btn btn-ghost btn-sm" data-id="${a.id}" style="color:var(--red)">删</button>
     </div>`;
@@ -7358,7 +7360,7 @@ function runQuickSearch() {
       const adj = currentAdjFor(s.airline, s.transit);
       part += '<div style="margin-bottom:10px;padding:10px;background:var(--bg);border-radius:6px">';
       part += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">';
-      part += '<div><b>' + esc(s.airline) + '</b> ' + esc(s.date);
+      part += '<div><b>' + esc(s.airline) + '</b> ' + esc((s.date||'').replace(/-/g,'/'));
       if (s.transit) part += ' <span style="color:var(--accent-ink);font-size:12px">' + esc(s.transit) + '</span>';
       if (adj !== 0) part += ' <span style="color:var(--accent-ink)">(调价' + (adj > 0 ? '+' : '') + adj + ')</span>';
       part += '</div>';
@@ -8324,13 +8326,13 @@ $('btnParsePasted').addEventListener('click', () => {
     // 文本里出现多个不同生效日时提示（如 JFK：上海 11-12 起、厦门K4/鄂州O3 11-05 起）
     const dms = [...text.matchAll(/(\d{1,2})\s*[\/月]\s*(\d{1,2})\s*[号日]?/g)]
       .filter(m => +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= 31)
-      .map(m => `${+m[1]}-${String(+m[2]).padStart(2, '0')}`)
+      .map(m => `${+m[1]}/${String(+m[2]).padStart(2, '0')}`)
       .filter((v, i, a) => a.indexOf(v) === i);
     const dateWarn = dms.length > 1
-      ? `<div style="font-size:12px;color:var(--warn);margin-top:4px">文中出现多个生效日（${dms.join(' / ')}），本表按 <b>${res.date || '未识别'}</b> 生效；异地起运段请单独建表或手改日期</div>`
+      ? `<div style="font-size:12px;color:var(--warn);margin-top:4px">文中出现多个生效日（${dms.join(' / ')}），本表按 <b>${res.date ? String(res.date).replace(/-/g,'/') : '未识别'}</b> 生效；异地起运段请单独建表或手改日期</div>`
       : '';
     $('pastedPreview').innerHTML =
-      `<div style="font-size:13px;color:var(--green)">✔ 识别到 <b>${res.dest}</b> 统配表价（生效 ${res.date||'未识别'}）</div>` +
+      `<div style="font-size:13px;color:var(--green)">✔ 识别到 <b>${res.dest}</b> 统配表价（生效 ${res.date ? String(res.date).replace(/-/g,'/') : '未识别'}）</div>` +
       `<div style="font-size:12.5px;color:var(--text-2);margin-top:4px">主价 = ${res.rows[0].service || '散货'}；参考价：${vNames}</div>` +
       dateWarn + dualWarn +
       `<div style="font-size:12px;color:var(--text-3);margin-top:4px">已自动填入${meta.airline?('航司 <b>'+meta.airline+'</b> '):'航司'}${meta.transit?('中转 <b>'+meta.transit+'</b> '):''}${meta.airline||meta.transit?'，确认后点「保存表价」入库。':'（未识别到航司/中转，请手动填写）'}</div>`;
@@ -8367,7 +8369,7 @@ $('btnUCTextUpdate').addEventListener('click', () => {
       groups[t].push(r);
     });
 
-    let previewHtml = `<div style="font-size:13px;color:var(--green)">✔ UC文字版更新解析成功（生效 ${update.date}${update.baseDate?'，基准 '+update.baseDate:''}）</div>`;
+    let previewHtml = `<div style="font-size:13px;color:var(--green)">✔ UC文字版更新解析成功（生效 ${String(update.date).replace(/-/g,'/')}${update.baseDate?'，基准 '+String(update.baseDate).replace(/-/g,'/') : ''}）</div>`;
     previewHtml += `<div style="font-size:12.5px;color:var(--text-2);margin-top:4px">枢纽港更新：${Object.keys(update.hubs).join('、') || '无'}</div>`;
     if (Object.keys(update.miaAdjMap || {}).length) {
       const mdesc = Object.keys(update.miaAdjMap).map(k => (k === 'w100' ? '+100' : '1:' + k.substring(1)) + (update.miaAdjMap[k] > 0 ? '+' : '') + update.miaAdjMap[k]).join('  ');
@@ -8382,7 +8384,7 @@ $('btnUCTextUpdate').addEventListener('click', () => {
     if (update.remarks.length) previewHtml += `<div style="font-size:12px;color:var(--text-3);margin-top:4px">备注：${update.remarks.join('；')}</div>`;
     previewHtml += `<div style="font-size:12.5px;margin-top:8px">将生成 ${Object.keys(groups).length} 张表价（中转点：${Object.keys(groups).join('、')}）</div>`;
 
-    if (!confirm(`确认应用UC文字版更新？\n生效日期：${update.date}\n生成表价：${Object.keys(groups).length}张（中转点：${Object.keys(groups).join('、')}）\n将作为新表价保存，原基准表价保留。`)) return;
+    if (!confirm(`确认应用UC文字版更新？\n生效日期：${String(update.date).replace(/-/g,'/')}\n生成表价：${Object.keys(groups).length}张（中转点：${Object.keys(groups).join('、')}）\n将作为新表价保存，原基准表价保留。`)) return;
 
     const newSheets = Object.keys(groups).map(t => {
       const rows = groups[t];
@@ -8410,7 +8412,7 @@ $('btnUCTextUpdate').addEventListener('click', () => {
     }
     renderRateList();
     $('pastedPreview').innerHTML = previewHtml + `<div style="font-size:13px;color:var(--green);margin-top:8px">✔ 已保存 ${newSheets.length} 张UC更新表价</div>`;
-    toast(`✔ 已保存 ${newSheets.length} 张UC更新表价（生效${update.date}）`);
+    toast(`✔ 已保存 ${newSheets.length} 张UC更新表价（生效${String(update.date).replace(/-/g,'/')}）`);
   } catch (e) {
     console.error('UC文字版更新出错:', e);
     toast('UC文字版更新出错: ' + (e && e.message));
@@ -8449,7 +8451,7 @@ function openRateDetail(id) {
       }
     });
   }
-  $('modalTitle').textContent = `${s.airline} 表价 ${s.date}${adj!==0?`（限时调价 ${adj>0?'+':''}${adj} 已叠加）`:''}`;
+  $('modalTitle').textContent = `${s.airline} 表价 ${String(s.date||'').replace(/-/g,'/')}${adj!==0?`（限时调价 ${adj>0?'+':''}${adj} 已叠加）`:''}`;
   let html = '';
   if (adj !== 0) {
     html += `<div style="background:var(--accent-soft);color:var(--accent-ink);padding:10px 14px;border-radius:6px;margin-bottom:12px;font-size:13px">
@@ -8457,7 +8459,7 @@ function openRateDetail(id) {
     </div>`;
   }
   if (prev) {
-    html += `<div style="background:var(--card);padding:8px 14px;border-radius:6px;margin-bottom:12px;font-size:12px;color:var(--text-2)">与上一版（${esc(prev.airline)} ${esc(prev.date)}）对比：涨跌已标注</div>`;
+    html += `<div style="background:var(--card);padding:8px 14px;border-radius:6px;margin-bottom:12px;font-size:12px;color:var(--text-2)">与上一版（${esc(prev.airline)} ${esc((prev.date||'').replace(/-/g,'/'))}）对比：涨跌已标注</div>`;
   }
   if (s.rows && s.rows.length) {
     // 统配表（托盘/散货×服务等级）才有 service+variants；普通表（LH/AA）只有标准价+比重档
@@ -8992,7 +8994,7 @@ function updateRetentionStatus() {
   const expired = rates.filter(s => rateIsExpired(s)).length;
   $('retentionStatus').innerHTML =
     '占用 <b>' + used.toLocaleString() + '</b> 字符（约 ' + pct + '%）· 有效表价 <b>' + (rates.length - expired) + '</b> 张 / 过期 <b>' + expired + '</b> 张 / 询价 <b>' + loadAll().length + '</b> 条' +
-    (days ? ' · 清理 ' + retentionCutoff(days) + ' 之前的' : ' · 不自动清理');
+    (days ? ' · 清理 ' + retentionCutoff(days).replace(/-/g,'/') + ' 之前的' : ' · 不自动清理');
 }
 // 只清理「已过期表价」和超期询价；有效表价永不参与。删除走墓碑，云端其他设备同步后一起消失
 function runRetention(showToast) {
@@ -9043,6 +9045,59 @@ $('btnRunRetention').addEventListener('click', () => runRetention(true));
     localStorage.setItem('af_raw_text_purged', '1');
     if (n) { console.log('已清理历史询价原文 ' + n + ' 条（' + chars + ' 字符）'); toast('已清理 ' + n + ' 条历史询价原文，释放约 ' + chars + ' 字符'); }
   } catch (e) { console.log('清理原文失败:', e); }
+})();
+
+// 日期输入框显示统一为 YYYY/MM/DD：原生 input 照旧收焦点/值/事件，浮层只负责把值格式化成斜杠显示（含动态生成的 #qeDate）
+(function initDateViews() {
+  const CAL_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>';
+  const nativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  const syncMetrics = el => {
+    const v = el.__dateView; if (!v) return;
+    const cs = getComputedStyle(el);
+    if (cs.fontSize) v.style.fontSize = cs.fontSize;
+    if (cs.padding) v.style.padding = cs.padding;
+    if (cs.fontFamily) v.style.fontFamily = cs.fontFamily;
+  };
+  const enhance = el => {
+    if (!el || el.dataset.dv) return;
+    el.dataset.dv = '1';
+    const wrap = document.createElement('span');
+    wrap.className = 'date-wrap';
+    el.parentNode.insertBefore(wrap, el);
+    wrap.appendChild(el);
+    const view = document.createElement('span');
+    view.className = 'date-view';
+    view.innerHTML = '<span class="date-text"></span>' + CAL_SVG;
+    wrap.appendChild(view);
+    el.__dateView = view;
+    const txt = view.querySelector('.date-text');
+    const sync = () => {
+      const val = nativeValue.get.call(el);
+      txt.textContent = val ? String(val).replace(/-/g, '/') : (el.getAttribute('placeholder') || '');
+      view.classList.toggle('is-empty', !val);
+    };
+    syncMetrics(el); sync();
+    try {
+      Object.defineProperty(el, 'value', {
+        configurable: true,
+        get() { return nativeValue.get.call(el); },
+        set(v) { nativeValue.set.call(el, v == null ? '' : String(v)); sync(); }
+      });
+    } catch (e) {}
+    el.addEventListener('input', sync);
+    el.addEventListener('change', sync);
+    el.addEventListener('focus', () => syncMetrics(el));
+    el.addEventListener('click', () => { syncMetrics(el); try { if (typeof el.showPicker === 'function') el.showPicker(); } catch (e) {} });
+    window.addEventListener('resize', () => syncMetrics(el));
+  };
+  const scan = root => {
+    if (!root || (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11)) return;
+    if (root.nodeType === 1 && root.matches && root.matches('input[type="date"]')) enhance(root);
+    if (root.querySelectorAll) root.querySelectorAll('input[type="date"]:not([data-dv])').forEach(enhance);
+  };
+  scan(document);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes && m.addedNodes.forEach(scan)))
+    .observe(document.body, { childList: true, subtree: true });
 })();
 
 $('fDate').value = todayStr();
