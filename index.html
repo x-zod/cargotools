@@ -1027,7 +1027,7 @@
   .inq-view-seg { flex: 0 0 auto; }
   .inq-view-seg .seg-btn { height: 30px; padding: 0 14px; font-size: 13px; }
   .inq-subbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .inq-cal-title { min-width: 96px; text-align: center; font-size: 14px; font-weight: 620; font-variant-numeric: tabular-nums; }
+  .inq-cal-title { min-width: 56px; text-align: center; font-size: 14px; font-weight: 620; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .inq-cal-sum { margin-left: auto; font-size: 12px; color: var(--text-3); white-space: nowrap; }
   .cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
   .cal-week { margin-bottom: 4px; }
@@ -1047,9 +1047,8 @@
   .cal-cell-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
   .cal-dnum { font-size: 16px; font-weight: 620; font-variant-numeric: tabular-nums; line-height: 1; }
   .cal-cell.is-today .cal-dnum { color: var(--primary); }
-  .cal-cnt { font-size: 13px; font-weight: 650; color: var(--primary); background: var(--primary-soft); border-radius: 99px; padding: 1px 8px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+  .cal-cnt { font-size: 13px; font-weight: 650; color: var(--green); background: var(--green-soft); border-radius: 99px; padding: 1px 8px; line-height: 1.4; font-variant-numeric: tabular-nums; }
   .cal-cnt::after { content: " 票"; }
-  .cal-cell.is-sel .cal-cnt { background: var(--panel); }
   .cal-cust { font-size: 13px; line-height: 1.35; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cal-day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
   .cal-day-title { font-size: 15px; font-weight: 620; }
@@ -1085,13 +1084,16 @@
   .cal-row-op { text-align: right; }
   @media (max-width: 720px) {
     .inq-toolbar-row #filterStatus { flex: 1 1 100px; width: auto; }
+    .inq-subbar { gap: 6px; }
+    .inq-subbar .btn-sm { padding: 5px 9px; white-space: nowrap; }
+    .inq-cal-title { min-width: 50px; font-size: 13.5px; }
     .inq-cal-sum { margin-left: 0; width: 100%; }
     .cal-week, .cal-grid { gap: 4px; }
-    .cal-cell { min-height: 52px; padding: 6px 5px; border-radius: 8px; }
+    .cal-cell { min-height: 52px; padding: 6px; border-radius: 8px; }
     .cal-cust { display: none; }
     .cal-dnum { font-size: 15px; }
-    .cal-cell-top { flex-direction: column; align-items: flex-start; gap: 3px; }
-    .cal-cnt { padding: 0; background: transparent; font-size: 12px; border-radius: 0; }
+    .cal-cell-top { flex: 1 1 auto; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 0; width: 100%; }
+    .cal-cnt { align-self: flex-end; margin-top: auto; padding: 0; background: transparent; font-size: 12px; line-height: 1.1; border-radius: 0; }
     .cal-cnt::after { content: none; }
     .cal-row { grid-template-columns: 1fr 1fr; gap: 5px 12px; padding: 10px 12px; }
     .cal-row-head { display: none; }
@@ -1917,7 +1919,7 @@
   <div class="page-head">
     <div>
       <h1>报价记录</h1>
-      <p>按月历看每天询价，点日期按客户展开明细；切到列表可按关键词检索</p>
+      <p>输入关键词检索或选择月历日期显示详情</p>
     </div>
     <div class="ph-chips" id="phList"></div>
   </div>
