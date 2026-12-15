@@ -4621,14 +4621,14 @@ function renderInqCal() {
   matched.forEach(r => { if (dayMap[r.date]) dayMap[r.date].push(r); });
 
   let grid = '';
-  let mCount = 0, mQuoted = 0, mDealt = 0;
+  let mCount = 0, mDealt = 0;
   const mCust = {};
   cells.forEach(ds => {
     const recs = dayMap[ds] || [];
     const inMonth = ds.slice(0, 7) === ym;
     if (inMonth) {
       mCount += recs.length;
-      recs.forEach(r => { if (inqQuoted(r)) mQuoted++; if (inqDealt(r)) mDealt++; const cn = _calCustName(r); if (cn) mCust[cn] = 1; });
+      recs.forEach(r => { if (inqDealt(r)) mDealt++; const cn = _calCustName(r); if (cn) mCust[cn] = 1; });
     }
     const cls = ['cal-cell'];
     if (!inMonth) cls.push('is-out');
@@ -4648,10 +4648,7 @@ function renderInqCal() {
   });
 
   $('calTitle').textContent = y + '/' + String(m).padStart(2, '0');
-  const outN = matched.length - mCount;
-  $('calSum').textContent = '本月 ' + mCount + ' 票 · 已报价 ' + mQuoted +
-    (mDealt ? ' · 已成交 ' + mDealt : '') +
-    ' · 客户 ' + Object.keys(mCust).length + ' 家' + (outN > 0 ? ' · 其他月份 ' + outN + ' 票' : '');
+  $('calSum').textContent = '本月 ' + mCount + ' 票 · 客户 ' + Object.keys(mCust).length + ' 家 · 已成交 ' + mDealt;
   $('calGrid').innerHTML = grid;
   $('calEmpty').style.display = mCount ? 'none' : 'block';
   drawInqDay(_inqCal.day, matched);
