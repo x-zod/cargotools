@@ -1741,10 +1741,6 @@
   /* 去掉单位后 22px 的破折号像一条分隔线，空态收到 15px 就只是"没数" */
   .sum-rate-price.is-empty b { color: var(--text-3); font-size: 15px; }
   .sum-rate-meta { margin-top: 4px; font-size: 11.5px; line-height: 1.5; color: var(--text-2); }
-  .sum-rate-cut {
-    display: inline-block; margin-top: 5px; font-size: 10.5px; font-weight: 600;
-    padding: 2px 5px; border-radius: 4px; background: var(--warn-soft); color: var(--warn);
-  }
   .sum-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
   .sum-actions .btn { width: 100%; justify-content: center; }
   .sum-hint { margin-top: 12px; font-size: 11.5px; line-height: 1.45; color: var(--text-3); }
@@ -1778,7 +1774,7 @@
     .sum-rate-price { margin-top: 6px; min-height: 0; }
     .sum-rate-price b { font-size: 22px; }
     .sum-rate-meta { margin-top: 6px; }
-    .sum-rate-cut, .sum-stamp { grid-column: 1 / -1; }
+    .sum-stamp { grid-column: 1 / -1; }
   }
 /* @line:end id=css/trade/quick-summary */
 </style>
@@ -3319,8 +3315,6 @@ function renderSumRate(r, chosen, manual) {
     tag.className = 'sum-rate-tag' + (tagCls ? ' ' + tagCls : '');
     meta.innerHTML = '';
     meta.textContent = metaText;
-    const cut = box.querySelector('.sum-rate-cut');
-    if (cut) cut.remove();
   };
 
   if (!multi && !dest) return setEmpty('—', '待匹配', '', '等待目的港与货量');
@@ -3343,16 +3337,6 @@ function renderSumRate(r, chosen, manual) {
   const low = r.count > 1;
   tag.textContent = manual ? `共 ${r.count} 条 · 已选` : (low ? `共 ${r.count} 条 · 最低` : '命中 1 条');
   tag.className = 'sum-rate-tag is-ok';
-
-  const old = box.querySelector('.sum-rate-cut');
-  if (old) old.remove();
-  const cutTxt = (b.smallAdj < 0) ? `小货已扣 ${-b.smallAdj}` : ((b.ruleAdj || 0) < 0 ? `重货已扣 ${-(b.ruleAdj || 0)}` : '');
-  if (cutTxt) {
-    const el = document.createElement('span');
-    el.className = 'sum-rate-cut';
-    el.textContent = cutTxt;
-    meta.after(el);
-  }
 }
 
 function renderQuickSummary() {
