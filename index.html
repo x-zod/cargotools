@@ -3776,7 +3776,8 @@ function collectMatches(dest, weight, volume) {
             }
           }
         }
-        const ruleNote = densityRuleNote(s.densityRule);
+        // 仅实际命中比重优惠才上规则备注（未达门槛或非重货不显示）
+        const ruleNote = ruleAdj !== 0 ? densityRuleNote(s.densityRule) : '';
         let vRefs = null;
         let entryService = r.service || null;
         if (r.variants) {
@@ -4082,7 +4083,7 @@ function collectMatches(dest, weight, volume) {
       matches.push({ airline:'AA', transit:'GRU转运', sheetDate: ag.sheet.date, weightKey: ag.p.weightKey,
         base: ag.p.base, final, adj, density: ag.p.density, matchedDest: qd,
         remark: `GRU转运${qd}，转运费+${feeLbl}/kg（MIN ¥${fmtNum(entry.min,0)}/票）`, gruBrazil: true, addOn: add,
-        service:'散货', smallAdj, smallRule: ag.row.smallRule, ruleAdj, ruleNote: densityRuleNote(ag.sheet.densityRule) });
+        service:'散货', smallAdj, smallRule: ag.row.smallRule, ruleAdj, ruleNote: ruleAdj !== 0 ? densityRuleNote(ag.sheet.densityRule) : '' });
     }
   }
 
