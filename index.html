@@ -5219,10 +5219,9 @@ function extractValidDestText(cell) {
     v.richText.forEach(run => {
       const s = run.text || '';
       if (isFontValidEX(run.font)) out += s;
-      else if (/[^A-Za-z0-9]/.test(s)) out += s; // 灰色分隔符/括号保留
-      // 灰色字母代码（如灰色 ANU）→ 丢弃
+      else out += s.replace(/[A-Za-z0-9]/g, ''); // 灰字只留分隔符/括号，整段灰码不混入
     });
-    return out.trim();
+    return out.trim().replace(/^[^A-Za-z0-9]+/, '').replace(/\/+$/, '');
   }
   if (typeof v === 'object') {
     if (v.result !== undefined) return isFontValidEX(cell.font) ? String(v.result) : '';
