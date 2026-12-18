@@ -14,15 +14,18 @@
     --card: #f5f5f7;
     --border: #d2d2d7;
     --text: #1d1d1f;
-    --text-2: #6e6e73;
-    --text-3: #86868b;
+    --text-2: #5f5f64;
+    --text-3: #6e6e73;
     --primary: #0066cc;
+    /* 填充按钮底单独一个变量：深色下链接仍用亮蓝，按钮底压深才托得住白字 */
+    --primary-fill: #0066cc;
     --primary-soft: #e8f2fd;
     --accent: #1d1d1f;
     --accent-soft: #f5f5f7;
     /* --accent 在深色下是墨色按钮底，不能当文字色；文字要的强调走这一对 */
     --accent-ink: #1d1d1f;
     /* 官网全站没有绿色文字，这个绿是按环保页高亮 #00d959 的色相（145°）压到与蓝橙同档对比度推出来的 */
+    --red-ink: #c40000;
     --green: #007a33;
     --green-soft: #e8f6ea;
     --red: #e30000;
@@ -45,6 +48,7 @@
     --ring: rgba(0,102,204,.15);
     --glow: rgba(0,102,204,.04);
     --seg-bg: #e9ebee;
+    --seg-ink: #5c5c61;
     --seg-on: #ffffff;
   }
   /* ===== 明暗两套：:root 即浅色，body[data-mode="dark"] 整块覆盖 ===== */
@@ -52,15 +56,16 @@
   body[data-mode="dark"] {
     --bg:#000000; --panel:#1c1c1e; --card:#1c1c1e; --border:#3a3a3c; --text:#f5f5f7;
     --text-2:#a1a1a6; --text-3:#86868b;
-    --primary:#2997ff; --primary-soft:#0a2540; --accent:#3a3a3c; --accent-soft:#2c2c2e; --accent-ink:#c7c7cc;
+    --primary:#2997ff; --primary-fill:#0a6ad6; --primary-soft:#0a2540; --accent:#3a3a3c; --accent-soft:#2c2c2e; --accent-ink:#c7c7cc;
     --on-primary:#fff; --on-accent:#f5f5f7;
+    --red-ink: var(--red);
     --green:#30d158; --green-soft:#0d2f1c; --red:#ff453a; --red-soft:#3a1a1c; --red-border:#5c2a2d;
     --warn:#ff9f0a; --warn-soft:#3a2408; --warn-border:#6b4410;
     --shadow: none;
     --shadow-lg: 0 18px 50px rgba(0,0,0,.72);
     --field:#2c2c2e; --thead:#1c1c1e; --row-alt:#161618; --row-hover:#2c2c2e;
     --ring: rgba(41,151,255,.35); --glow: rgba(41,151,255,.06);
-    --seg-bg:#2c2c2e; --seg-on:#3a3a3c;
+    --seg-bg:#2c2c2e; --seg-ink:#a1a1a6; --seg-on:#3a3a3c;
   }
 
   body[data-mode="dark"] input, body[data-mode="dark"] textarea, body[data-mode="dark"] select,
@@ -220,7 +225,7 @@
     gap: 6px;
     transition: opacity .15s, background .15s;
   }
-  .btn-primary { background: var(--primary); color: var(--on-primary); }
+  .btn-primary { background: var(--primary-fill); color: var(--on-primary); }
   .btn-primary:hover { filter: brightness(.88); }
   .btn-accent { background: var(--accent); color: var(--on-accent); }
   .btn-accent:hover { filter: brightness(.88); }
@@ -721,7 +726,7 @@
     padding: 10px 16px 12px;
     border-top: 1px solid var(--border);
   }
-  .expired-airline-tab .expired-tab-cnt { font-size: 11px; opacity: .6; }
+  .expired-airline-tab .expired-tab-cnt { font-size: 12px; opacity: 1; }
   .expired-tabbar .expired-airline-tab.active {
     background: var(--primary-soft);
     color: var(--primary);
@@ -850,14 +855,14 @@
     padding: 0;
     border: 0;
     background: transparent;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.5;
     color: var(--text-3);
     white-space: nowrap;
   }
   .ph-chip .ph-unit {
     font-style: normal;
-    font-size: 10.5px;
+    font-size: 12px;
     font-weight: 500;
     color: var(--text-3);
     margin-left: -2px;
@@ -876,7 +881,7 @@
     letter-spacing: 0;
   }
   .ph-chip.is-plain .ph-unit {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 400;
     margin-left: -1px;
   }
@@ -923,7 +928,7 @@
   th, td { padding: 12px 14px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
   th {
     background: var(--thead);
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 620;
     letter-spacing: .04em;
     color: var(--text-2);
@@ -957,7 +962,7 @@
   #listBody .cell-sub {
     display: block;
     margin-top: 1px;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.35;
     color: var(--text-3);
     white-space: nowrap;
@@ -1069,13 +1074,13 @@
     padding: 9px 12px; border-bottom: 1px dashed var(--border); font-size: 13px; font-variant-numeric: tabular-nums;
   }
   .cal-row:last-child { border-bottom: none; }
-  .cal-row-head { padding-top: 7px; padding-bottom: 7px; font-size: 11.5px; color: var(--text-3); border-bottom-style: solid; }
+  .cal-row-head { padding-top: 7px; padding-bottom: 7px; font-size: 12px; color: var(--text-3); border-bottom-style: solid; }
   .cal-row-head > :nth-child(n+3) { text-align: right; }
   .cal-row > :nth-child(n+3) { text-align: right; }
   .cal-row-dest b { font-size: 13.5px; }
   .cal-row-qty { color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .cal-row-qty .cal-ratio { color: var(--text-3); margin-left: 6px; font-size: 11.5px; }
-  .cal-row .cell-sub { display: block; margin-top: 1px; font-size: 11px; line-height: 1.35; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal-row-qty .cal-ratio { color: var(--text-3); margin-left: 6px; font-size: 12px; }
+  .cal-row .cell-sub { display: block; margin-top: 1px; font-size: 12px; line-height: 1.35; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cal-row .cell-dash { color: var(--text-3); opacity: .5; }
   .cal-row-op { text-align: right; }
   @media (max-width: 720px) {
@@ -1096,7 +1101,7 @@
     .cal-row-dest, .cal-row-qty, .cal-row-op { grid-column: 1 / -1; }
     .cal-row > :nth-child(n+3) { text-align: left; }
     .cal-row-op { text-align: right; }
-    .cal-row [data-l]::before { content: attr(data-l) " "; color: var(--text-3); font-size: 11.5px; }
+    .cal-row [data-l]::before { content: attr(data-l) " "; color: var(--text-3); font-size: 12px; }
     .cal-cust-name { max-width: 52%; }
   }
 
@@ -1132,7 +1137,7 @@
     border-color: var(--primary);
     box-shadow: 0 0 0 3px var(--ring);
   }
-  input::placeholder, textarea::placeholder { color: var(--text-3); opacity: .8; }
+  input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
   body[data-mode="dark"] input[type="date"]::-webkit-calendar-picker-indicator {
     filter: invert(1) brightness(1.3);
   }
@@ -1148,10 +1153,10 @@
     display: flex; align-items: center; gap: 6px; overflow: hidden;
     color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap;
   }
-  .date-view.is-empty { color: var(--text-3); opacity: .8; }
+  .date-view.is-empty { color: var(--text-3); opacity: 1; }
   .date-view > .date-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .date-view > svg { flex: 0 0 auto; width: 15px; height: 15px; margin-left: auto; color: var(--text-3); }
-  .field label { font-size: 11.5px; letter-spacing: .01em; margin-bottom: 5px; }
+  .field label { font-size: 12px; letter-spacing: .01em; margin-bottom: 5px; }
 
   /* ---------- 按钮 ---------- */
   /* button 的 UA 字体是 Arial，中文会回退成另一套字形显得大一圈，统一继承全站字体即可 */
@@ -1200,7 +1205,7 @@
   .tag {
     padding: 2.5px 9px;
     border-radius: 999px;
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 550;
     line-height: 1.5;
     letter-spacing: .01em;
@@ -1234,7 +1239,7 @@
   .seg { display: flex; gap: 2px; padding: 2px; background: var(--seg-bg); border-radius: 9px; }
   .seg-btn {
     height: 26px; padding: 0 10px; border: none; border-radius: 7px;
-    background: transparent; color: var(--text-2);
+    background: transparent; color: var(--seg-ink);
     font-family: inherit; font-size: 12.5px; font-weight: 550; letter-spacing: .01em;
     cursor: pointer; transition: background .16s ease, color .16s ease;
   }
@@ -1258,13 +1263,13 @@
   }
   .option-group label:has(input:checked) {
     border-color: var(--primary);
-    background: var(--primary);
+    background: var(--primary-fill);
     color: var(--on-primary);
     font-weight: 600;
     box-shadow: 0 1px 2px var(--ring);
   }
   @media (hover: hover) {
-    .option-group label:has(input:checked):hover { filter: brightness(.93); background: var(--primary); }
+    .option-group label:has(input:checked):hover { filter: brightness(.93); background: var(--primary-fill); }
   }
   /* 键盘可达：原生 radio 隐藏后，焦点环画在整块按钮上 */
   .option-group label:has(input:focus-visible) { box-shadow: 0 0 0 3px var(--ring); }
@@ -1338,9 +1343,8 @@
     flex-wrap: wrap;
     gap: 6px;
     padding: 8px 4px 4px;
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--text-3);
-    opacity: .85;
   }
   .app-footer .dot { opacity: .5; }
 
@@ -1369,7 +1373,7 @@
     border: 1px solid var(--border);
     border-radius: 999px;
     background: var(--panel);
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 500;
     color: var(--text-3);
     transition: border-color .15s ease, color .15s ease;
@@ -1494,7 +1498,7 @@
     .page-head h1 { grid-area: 1 / 1; font-size: 19px; }
     .page-head p { grid-area: 2 / 1 / 3 / -1; margin-top: 0; font-size: 12.5px; }
     .page-head .ph-chips { grid-area: 1 / 2; justify-self: end; gap: 10px; }
-    .ph-chip { font-size: 11.5px; }
+    .ph-chip { font-size: 12px; }
     .ph-chip b { font-size: 14.5px; }
     .card { padding: 18px 16px; }
     .card-title { font-size: 14px; }
@@ -1622,7 +1626,7 @@
   .page-head p { margin-top: 10px; font-size: 14px; color: var(--text-2); line-height: 1.5; max-width: 620px; }
   /* 页头读数做成灰底小标签，对应 Apple 商店页右上角的优惠与分期提示 */
   .ph-chips { gap: 8px; }
-  .ph-chip { padding: 6px 11px 7px; border-radius: 8px; background: var(--card); font-size: 11.5px; color: var(--text-2); gap: 6px; }
+  .ph-chip { padding: 6px 11px 7px; border-radius: 8px; background: var(--card); font-size: 12px; color: var(--text-2); gap: 6px; }
   .ph-chip b { font-size: 13px; }
 
   .card {
@@ -1648,7 +1652,7 @@
   textarea { min-height: 124px; padding: 13px 15px; line-height: 1.55; }
 
   .btn { border-radius: 8px; font-weight: 450; padding-left: 18px; padding-right: 18px; }
-  .btn-primary { background: var(--primary); }
+  .btn-primary { background: var(--primary-fill); }
   .btn-accent { background: var(--accent); color: var(--on-accent); }
   .btn-ghost { background: transparent; border-color: var(--border); color: var(--text); }
   .btn-row { justify-content: flex-end; gap: 10px; margin-top: 22px; }
@@ -1682,7 +1686,7 @@
     .page-head h1 { font-size: 29px; letter-spacing: -.025em; }
     .page-head p { margin-top: 8px; font-size: 12.5px; }
     .page-head .ph-chips { gap: 11px; }
-    .ph-chip { padding: 0; background: transparent; font-size: 11px; gap: 4px; }
+    .ph-chip { padding: 0; background: transparent; font-size: 12px; gap: 4px; }
     .ph-chip b { font-size: 13px; }
     .card { padding: 20px 18px 22px; border-radius: 16px; margin-bottom: 12px; }
     .card-title { font-size: 14.5px; margin-bottom: 14px; }
@@ -1708,7 +1712,7 @@
   .sum-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .sum-title { font-size: 12px; color: var(--text-2); letter-spacing: .01em; }
   .sum-state {
-    font-size: 11px; line-height: 1; padding: 5px 8px; border-radius: 6px; white-space: nowrap;
+    font-size: 12px; line-height: 1; padding: 5px 8px; border-radius: 6px; white-space: nowrap;
     background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-2);
   }
   .sum-state.is-ok { background: var(--green-soft); color: var(--green); }
@@ -1725,9 +1729,9 @@
   .sum-row.sum-strong.is-empty b { color: var(--text-3); }
   /* 表价结论：这一块是右栏的"答案"，价格给到最大号，其余信息降成辅助 */
   .sum-rate { margin-top: 16px; padding-top: 13px; border-top: 1px solid color-mix(in srgb, var(--text) 9%, transparent); }
-  .sum-rate-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--text-3); }
+  .sum-rate-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-3); }
   .sum-rate-tag {
-    font-size: 10.5px; line-height: 1; padding: 4px 6px; border-radius: 5px; white-space: nowrap;
+    font-size: 12px; line-height: 1; padding: 4px 6px; border-radius: 5px; white-space: nowrap;
     background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-3);
   }
   .sum-rate-tag.is-ok { background: var(--primary-soft); color: var(--primary); }
@@ -1736,12 +1740,12 @@
   .sum-rate-price b { font-size: 27px; font-weight: 600; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
   /* 去掉单位后 22px 的破折号像一条分隔线，空态收到 15px 就只是"没数" */
   .sum-rate-price.is-empty b { color: var(--text-3); font-size: 15px; }
-  .sum-rate-meta { margin-top: 4px; font-size: 11.5px; line-height: 1.5; color: var(--text-2); }
+  .sum-rate-meta { margin-top: 4px; font-size: 12px; line-height: 1.5; color: var(--text-2); }
   .sum-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
   .sum-actions .btn { width: 100%; justify-content: center; }
-  .sum-hint { margin-top: 12px; font-size: 11.5px; line-height: 1.45; color: var(--text-3); }
+  .sum-hint { margin-top: 12px; font-size: 12px; line-height: 1.45; color: var(--text-3); }
   /* 每次自动刷新在时间戳上留痕，秒级变化让人看到"它在跟着算" */
-  .sum-stamp { margin-top: 6px; font-size: 10.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .sum-stamp { margin-top: 6px; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
 
   @media (min-width: 1000px) {
     #parsedCard > .btn-row { display: none; }
@@ -1762,7 +1766,7 @@
     .sum-dest { font-size: 22px; margin-top: 10px; }
     .sum-rows { margin-top: 12px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 10px; }
     /* 三列并排时行内塞不下标签和数值，必须让标签独占一行；改回 flex 会把「体积重」压成竖排 */
-    .sum-row { display: block; padding: 6px 0; font-size: 11.5px; }
+    .sum-row { display: block; padding: 6px 0; font-size: 12px; }
     .sum-row span { display: block; margin-bottom: 3px; }
     .sum-row b { display: inline; margin-left: 0; font-size: 15px; }
     .sum-rate { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 12px; margin-top: 14px; padding-top: 12px; }
@@ -1773,6 +1777,42 @@
     .sum-stamp { grid-column: 1 / -1; }
   }
 /* @line:end id=css/trade/quick-summary */
+  /* ===== 可达性收口：触控热区（桌面 ≥36–40，手机 44） ===== */
+  .tb-actions .refresh-btn, .theme-btn { width: 40px; height: 40px; }
+  .modal-close { width: 40px; height: 40px; }
+  .btn-danger { color: var(--red-ink); }
+  .seg-btn, .inq-view-seg .seg-btn { height: 36px; padding: 0 12px; }
+  #ccDelDim { min-width: 44px; padding-left: 0; padding-right: 0; }
+  .btn-sm, .btn-mini, .mobile-cards td .btn-ghost { height: 34px; }
+  #btnExport, #btnImport, #btnExportCSV, #btnWipe,
+  #ccAddDim, #ccCalcVol, #ccDelDim, #btnDetailToCost, #btnDelInq,
+  .option-group label { height: 36px; }
+  #calPrev, #calNext, #calToday { height: 40px; padding: 0 14px; }
+  #rateListArrow, #expiredRateArrow { padding: 5px 11px; }
+  .tab { background: transparent; border: 0; border-bottom: 2px solid transparent; font-family: inherit; }
+  .tab:focus-visible { outline: 2px solid var(--primary); outline-offset: -4px; border-radius: 8px; }
+  @media (max-width: 720px) {
+    .btn, .btn-sm, .btn-mini,
+    #btnSaveSync, #btnCloudSync, #btnRunRetention, #btnQuickSearch, .price-edit .btn,
+    #btnSaveOuter, #btnSaveCustPrice, .mobile-cards td .btn-ghost,
+    #btnExport, #btnImport, #btnExportCSV, #btnWipe, #ccAddDim, #ccCalcVol, #ccDelDim,
+    #btnDetailToCost, #btnDelInq, .option-group label,
+    tbody.inq-compact td[data-label="操作"] button,
+    #calPrev, #calNext, #calToday, .seg-btn, .inq-view-seg .seg-btn { height: 44px; }
+    .inq-view-seg .seg-btn { padding: 0 14px; }
+    .modal-close { width: 44px; height: 44px; }
+    .tb-actions .refresh-btn, .theme-btn { width: 42px; height: 42px; }
+    #rateListToggle, #expiredRateToggle { min-height: 44px; }
+    .inq-toolbar-row #searchBox, .quick-query-row input, #filterStatus, #filterDays { height: 44px; }
+    #view-cost .cv-f input, #view-cost .cv-f select, #dealSearch, #tdSearch { height: 44px; }
+    #rateListArrow, #expiredRateArrow { padding: 6px 12px; }
+    /* 月历：卡片左右内边距收窄，7 列才够每格 44px 宽（338 - 6×5 = 308） */
+    #calCard { padding-left: 8px; padding-right: 8px; }
+    .cal-week, .cal-grid { gap: 5px; }
+    .cal-cell { min-height: 54px; padding: 6px 4px; }
+    .tab { border-bottom: 2px solid transparent; border-radius: 0; }
+    .tab.active { border-bottom-color: var(--primary); }
+  }
 </style>
 </head>
 <body>
@@ -1783,16 +1823,16 @@
 <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><image href="data:image/png;base64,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" width="40" height="40"/></svg>
     空运货代工具
   </div>
-  <div class="tabs">
-    <div class="tab active" data-view="quick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect x="9" y="2" width="6" height="4" rx="1.4"/><path d="M8.5 11h7M8.5 15h4.5"/></svg>询价数据</div>
-    <div class="tab" data-view="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h11"/><circle cx="4.4" cy="6.5" r="1.1"/><circle cx="4.4" cy="12" r="1.1"/><circle cx="4.4" cy="17.5" r="1.1"/></svg>报价记录</div>
-    <div class="tab" data-view="rates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M9.5 9.5V20"/></svg>航司表价</div>
-    <div class="tab" data-view="cost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8.5 6.5h7"/><path d="M8.8 11.5h.01M12 11.5h.01M15.2 11.5h.01M8.8 15h.01M12 15h.01M15.2 15h.01M8.8 18.5h6.4"/></svg>成本计算</div>
-    <div class="tab" data-view="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17.5 7H20M4 12h3.5M12 12h8M4 17h9M17.5 17H20"/><circle cx="15" cy="7" r="2.2"/><circle cx="9.5" cy="12" r="2.2"/><circle cx="15" cy="17" r="2.2"/></svg>后台管理</div>
+  <div class="tabs" role="tablist" aria-label="主导航">
+    <button type="button" class="tab active" role="tab" id="tab-quick" aria-selected="true" aria-controls="view-quick" data-view="quick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect x="9" y="2" width="6" height="4" rx="1.4"/><path d="M8.5 11h7M8.5 15h4.5"/></svg>询价数据</button>
+    <button type="button" class="tab" role="tab" id="tab-list" aria-selected="false" aria-controls="view-list" data-view="list" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h11"/><circle cx="4.4" cy="6.5" r="1.1"/><circle cx="4.4" cy="12" r="1.1"/><circle cx="4.4" cy="17.5" r="1.1"/></svg>报价记录</button>
+    <button type="button" class="tab" role="tab" id="tab-rates" aria-selected="false" aria-controls="view-rates" data-view="rates" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M9.5 9.5V20"/></svg>航司表价</button>
+    <button type="button" class="tab" role="tab" id="tab-cost" aria-selected="false" aria-controls="view-cost" data-view="cost" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8.5 6.5h7"/><path d="M8.8 11.5h.01M12 11.5h.01M15.2 11.5h.01M8.8 15h.01M12 15h.01M15.2 15h.01M8.8 18.5h6.4"/></svg>成本计算</button>
+    <button type="button" class="tab" role="tab" id="tab-data" aria-selected="false" aria-controls="view-data" data-view="data" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17.5 7H20M4 12h3.5M12 12h8M4 17h9M17.5 17H20"/><circle cx="15" cy="7" r="2.2"/><circle cx="9.5" cy="12" r="2.2"/><circle cx="15" cy="17" r="2.2"/></svg>后台管理</button>
   </div>
   <div class="tb-actions">
     <button class="refresh-btn" id="btnRefresh" aria-label="刷新页面"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
-    <button class="theme-btn" id="btnMode" aria-label="切换到深色" title="切换到深色">深</button>
+    <button type="button" class="theme-btn" id="btnMode" aria-label="切换到深色" title="切换到深色" aria-pressed="false">浅</button>
   </div>
 </div>
 
@@ -1800,7 +1840,7 @@
 
 <!-- @line:begin id=html/trade/views -->
 <!-- ============ 视图：快速录入 ============ -->
-<div class="view active" id="view-quick">
+<div class="view active" id="view-quick" role="tabpanel" aria-labelledby="tab-quick">
   <div class="page-head">
     <div>
       <h1>询价数据</h1>
@@ -1812,7 +1852,7 @@
   <div class="quick-layout">
     <div class="card ql-input">
       <div class="card-title">输入询价数据</div>
-      <textarea id="rawText" placeholder="如遇无法自动识别，请手动填写并联系Zod修复"></textarea>
+      <textarea id="rawText" placeholder="例：上海浦东 → LAX，5件 120kg 1.2CBM，客户 ABC，托盘货"></textarea>
       <div class="btn-row">
         <button class="btn btn-primary" id="btnParse">解析</button>
         <button class="btn btn-ghost" id="btnClear">清空</button>
@@ -1906,7 +1946,7 @@
 </div>
 
 <!-- ============ 视图：询价流水 ============ -->
-<div class="view" id="view-list">
+<div class="view" id="view-list" role="tabpanel" aria-labelledby="tab-list">
   <div class="page-head">
     <div>
       <h1>报价记录</h1>
@@ -1988,7 +2028,7 @@
 </div>
 
 <!-- ============ 视图：航司表价 ============ -->
-<div class="view" id="view-rates">
+<div class="view" id="view-rates" role="tabpanel" aria-labelledby="tab-rates">
   <div class="page-head">
     <div>
       <h1>航司表价</h1>
@@ -2052,13 +2092,16 @@
     <div class="card-title">导入表价</div>
     <div class="row row-3 rate-meta-row">
       <div class="field" style="margin:0">
-        <input id="rateAirline" placeholder="填写航司代码，如：AA，DL，LH">
+        <label for="rateAirline">航司代码</label>
+        <input id="rateAirline" placeholder="如 AA、DL、LH">
       </div>
       <div class="field" style="margin:0">
-        <input id="rateTransit" placeholder="可选填备注，如：中转点，订舱口">
+        <label for="rateTransit">备注 / 中转点</label>
+        <input id="rateTransit" placeholder="可选，如 经HND、订舱口">
       </div>
       <div class="field" style="margin:0">
-        <input id="rateDate" type="date" aria-label="生效日期">
+        <label for="rateDate">生效日期</label>
+        <input id="rateDate" type="date">
       </div>
     </div>
     <div class="btn-row import-row" style="margin-top:10px">
@@ -2099,7 +2142,7 @@
 </div>
 
 <!-- ============ 视图：成本计算 ============ -->
-<div class="view" id="view-cost" data-cv="new">
+<div class="view" id="view-cost" data-cv="new" role="tabpanel" aria-labelledby="tab-cost">
   <div class="page-head">
     <div>
       <div class="cv-title">
@@ -2123,7 +2166,7 @@
           <div id="ccDimBlock">
           <div id="ccDimContainer"></div>
           <div class="btn-row dim-actions" style="margin-top:8px">
-            <button class="btn btn-ghost btn-sm" id="ccDelDim" title="删除最后一行尺寸" disabled>删</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="ccDelDim" title="删除最后一行尺寸" aria-label="删除最后一行尺寸" disabled>删</button>
             <button class="btn btn-sm" id="ccAddDim" style="background:var(--primary-soft);color:var(--primary)">添加件数尺寸</button>
             <button class="btn btn-primary btn-sm" id="ccCalcVol">计算总体积</button>
           </div>
@@ -2291,7 +2334,7 @@
 
 <!-- @line:end id=html/trade/views -->
 <!-- ============ 视图：数据管理 ============ -->
-<div class="view" id="view-data">
+<div class="view" id="view-data" role="tabpanel" aria-labelledby="tab-data">
   <div class="page-head">
     <div>
       <h1>后台管理</h1>
@@ -2364,10 +2407,10 @@
 
 <!-- 详情弹窗 -->
 <div class="modal-mask" id="modalMask">
-  <div class="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
     <div class="modal-head">
       <h3 id="modalTitle">询价详情</h3>
-      <button class="modal-close" id="modalClose">×</button>
+      <button type="button" class="modal-close" id="modalClose" aria-label="关闭">×</button>
     </div>
     <div id="modalBody"></div>
   </div>
@@ -2375,10 +2418,10 @@
 
 <!-- 限时调价管理弹窗 -->
 <div class="modal-mask" id="adjModalMask">
-  <div class="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="adjModalTitle" tabindex="-1">
     <div class="modal-head">
-      <h3>限时调价（今日表价）</h3>
-      <button class="modal-close" id="adjModalClose">×</button>
+      <h3 id="adjModalTitle">限时调价（今日表价）</h3>
+      <button type="button" class="modal-close" id="adjModalClose" aria-label="关闭">×</button>
     </div>
     <div class="card-title" style="margin-top:4px">添加新调价</div>
     <div class="row row-3">
@@ -2426,12 +2469,11 @@
     document.body.dataset.mode = mode;
     // html 的 --bg 只认 :root（浅色），深色值挂在 body 上；不同步的话回弹/滚动到底会露出浅色带
     document.documentElement.style.backgroundColor = getComputedStyle(document.body).backgroundColor;
-    // 按钮写的是「点过去之后的样子」：浅色时显示深，深色时显示浅
+    // 按钮显示当前模式；title / aria-label 说明点了会切到哪一档，aria-pressed 标记深色是否开启
     const btn = document.getElementById('btnMode');
     if (!btn) return;
-    const next = mode === 'dark' ? '浅' : '深';
-    btn.textContent = next;
-    btn.title = '切换到' + next + '色';
+    btn.textContent = mode === 'dark' ? '深' : '浅';
+    btn.title = '切换到' + (mode === 'dark' ? '浅' : '深') + '色';
     btn.setAttribute('aria-label', btn.title);
     btn.setAttribute('aria-pressed', String(mode === 'dark'));
   }
@@ -2998,9 +3040,15 @@ function findSimilar(inq, days) {
 // ---------- 视图切换 ----------
 // 顶栏 tab 与 view 的排他激活只维护一处，避免三处各写一遍 remove/add
 function switchTab(view) {
-  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
+  document.querySelectorAll('.tab').forEach(t => {
+    const on = t.dataset.view === view;
+    t.classList.toggle('active', on);
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+  });
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
   updatePageHeads();
+  try { history.replaceState(null, '', '#' + view); } catch (e) {}
 }
 
 // ---------- 页面标题条右侧统计（纯展示，跟随数据变化刷新） ----------
@@ -3058,6 +3106,31 @@ document.querySelectorAll('.tab').forEach(tab => {
     if (view === 'rates') { renderRateList(); renderAdjList(); renderTransferList(); }
     if (view === 'data') updatePageHeads(); });
 });
+// 标签键盘：←/→/Home/End 移到相邻标签并切换；Enter/空格由 button 原生触发 click
+document.querySelectorAll('.tabs').forEach(list => list.addEventListener('keydown', (e) => {
+  const tabs = [...list.querySelectorAll('.tab')];
+  const i = tabs.indexOf(document.activeElement);
+  if (i < 0) return;
+  const n = e.key === 'ArrowRight' ? (i + 1) % tabs.length
+    : e.key === 'ArrowLeft' ? (i - 1 + tabs.length) % tabs.length
+    : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : -1;
+  if (n < 0) return;
+  e.preventDefault();
+  tabs[n].focus();
+  tabs[n].click();
+}));
+// 刷新 / 分享链接后按 #view 回到上次标签；无 hash 或无效值停在默认页
+function openTabFromHash() {
+  const v = (location.hash || '').slice(1);
+  const tab = v && document.querySelector('.tab[data-view="' + v + '"]');
+  if (tab) tab.click();
+}
+window.addEventListener('DOMContentLoaded', openTabFromHash);
+window.addEventListener('hashchange', () => {
+  const v = (location.hash || '').slice(1);
+  const tab = v && document.querySelector('.tab[data-view="' + v + '"]');
+  if (tab && !tab.classList.contains('active')) tab.click();
+});
 
 // @line:begin id=js/trade/quick-parse
 // ---------- 快速录入：解析 ----------
@@ -3067,7 +3140,7 @@ $('btnParse').addEventListener('click', () => {
   const text = $('rawText').value.trim();
   if (!text) { toast('请先粘贴询价文本'); return; }
   const list = parseTextMulti(text);
-  if (!list.length) { toast('没识别到目的港，请检查'); return; }
+  if (!list.length) { toast('没识别到目的港，请检查文本或手动填写；仍有问题请联系 Zod 修复'); return; }
   _ratePick = null;
 
   // 隐藏单票卡片，多票卡片在 quickView 里动态生成
@@ -3118,7 +3191,7 @@ $('btnParse').addEventListener('click', () => {
             <td data-label="尺寸"><input value="${p.dims}" data-i="${i}" data-k="dims" class="grid-in"></td>
             <td data-label="客户"><input value="" data-i="${i}" data-k="customer" class="grid-in" placeholder="可选"></td>
             <td data-label="备注"><input value="${esc(p.remark || '')}" data-i="${i}" data-k="remark" class="grid-in" placeholder="可选"></td>
-            <td class="rate-ref-cell" data-label="表价参考" data-i="${i}" style="font-size:12px;vertical-align:middle;cursor:pointer" title="点击查看这几条表价的完整参考">${rt?`<span style="color:var(--primary);font-weight:700">${rt.airline} ¥${fmtNum(rt.final,2)}</span><div style="font-size:11px;color:var(--primary);margin-top:2px">查看 →</div>`:'<span style="color:var(--text-3)">—</span>'}</td>
+            <td class="rate-ref-cell" data-label="表价参考" data-i="${i}" style="font-size:12px;vertical-align:middle;cursor:pointer" title="点击查看这几条表价的完整参考">${rt?`<span style="color:var(--primary);font-weight:700">${rt.airline} ¥${fmtNum(rt.final,2)}</span><div style="font-size:12px;color:var(--primary);margin-top:2px">查看 →</div>`:'<span style="color:var(--text-3)">—</span>'}</td>
             <td data-label="外配参考" style="font-size:12px;color:var(--text-2);vertical-align:middle">${ot?`<span style="color:var(--accent-ink);font-weight:600">${ot.supplier||'外配'} ¥${fmtNum(ot.price,2)}</span>`:'<span style="color:var(--text-3)">—</span>'}</td>
           </tr>`;
           }).join('')}
@@ -3164,7 +3237,7 @@ $('btnParse').addEventListener('click', () => {
           const hit = r.matches.find(m => rateMatchKey(m) === key);
           const cell = card.querySelector('.rate-ref-cell[data-i="' + idx + '"]');
           if (cell && hit) {
-            cell.innerHTML = `<span style="color:var(--primary);font-weight:700">${esc(hit.airline)} ¥${fmtNum(hit.final,2)}</span><div style="font-size:11px;color:var(--primary);margin-top:2px">已选 · 查看 →</div>`;
+            cell.innerHTML = `<span style="color:var(--primary);font-weight:700">${esc(hit.airline)} ¥${fmtNum(hit.final,2)}</span><div style="font-size:12px;color:var(--primary);margin-top:2px">已选 · 查看 →</div>`;
           }
           renderMultiRef(idx);
         });
@@ -3191,7 +3264,7 @@ $('btnParse').addEventListener('click', () => {
         if (!cell) return;
         const rt = d ? lookupRateFor(d, val('weight'), val('volume')) : null;
         cell.innerHTML = rt
-          ? `<span style="color:var(--primary);font-weight:700">${esc(rt.airline)} ¥${fmtNum(rt.final,2)}</span><div style="font-size:11px;color:var(--primary);margin-top:2px">查看 →</div>`
+          ? `<span style="color:var(--primary);font-weight:700">${esc(rt.airline)} ¥${fmtNum(rt.final,2)}</span><div style="font-size:12px;color:var(--primary);margin-top:2px">查看 →</div>`
           : '<span style="color:var(--text-3)">—</span>';
       });
     });
@@ -4180,7 +4253,7 @@ function renderRateMatch(destIn, weightVal, volumeVal, selKey) {
     const wtLbl = ((m.hasWeightTier || m.forceTiers) && WEIGHT_LABEL[gwTier]) ? wtQ(gwTier) : '';
     const denPart = denLbl ? dTierLabel(denLbl) : '';
     const weightPart = (wtLbl || denPart) ? ` · ${[wtLbl, denPart].filter(Boolean).join(' · ')}` : '';
-    let titleLine = `<b>${esc(chl || m.airline)}</b>${(!chl && m.transit) ? `<span class="tag tag-blue" style="font-size:11px">${esc(m.transit)}</span>` : ''} · ${esc(m.matchedDest)}${weightPart}`;
+    let titleLine = `<b>${esc(chl || m.airline)}</b>${(!chl && m.transit) ? `<span class="tag tag-blue" style="font-size:12px">${esc(m.transit)}</span>` : ''} · ${esc(m.matchedDest)}${weightPart}`;
     if (m.routing) titleLine += ` · ${esc(m.routing)}`;
     const extras = [];
     if (m.gwType) extras.push(m.gwType);
@@ -4231,7 +4304,7 @@ function renderRateMatch(destIn, weightVal, volumeVal, selKey) {
           const parts = [];
           if (g.bulk !== null) parts.push(`散¥${g.bulk}`);
           if (g.pal !== null) parts.push(`托¥${g.pal}`);
-          const hitTag = (g.isMain && smallHit) ? `<span style="background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn-border);border-radius:3px;padding:0 4px;font-size:11px;font-weight:600;margin-left:4px">${adjHits.join(' ')}</span>` : '';
+          const hitTag = (g.isMain && smallHit) ? `<span style="background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn-border);border-radius:3px;padding:0 4px;font-size:12px;font-weight:600;margin-left:4px">${adjHits.join(' ')}</span>` : '';
           return `<span style="${g.isMain ? 'color:var(--primary);font-weight:600' : ''}">${esc(name)} ${parts.join('/')}${hitTag}</span>`;
         }).join(' · ') +
         '</div>';
@@ -4240,7 +4313,7 @@ function renderRateMatch(destIn, weightVal, volumeVal, selKey) {
     return `
     <div class="similar-item" data-rate-key="${esc(keys[i])}" title="点击选择这一档" style="cursor:pointer${active ? ';border-color:var(--primary);background:var(--primary-soft)' : ''}">
       <div class="similar-left">
-        <div>${(hasSel && i === selIdx) ? '<span style="background:var(--primary);color:var(--on-primary);border-radius:4px;padding:1px 6px;font-size:11px;font-weight:700;margin-right:6px">已选</span>' : ''}${titleLine}</div>
+        <div>${(hasSel && i === selIdx) ? '<span style="background:var(--primary-fill);color:var(--on-primary);border-radius:4px;padding:1px 6px;font-size:12px;font-weight:700;margin-right:6px">已选</span>' : ''}${titleLine}</div>
         <div class="similar-meta">${metaLine}</div>
         ${neighborLine}
         ${variantsLine}
@@ -4256,7 +4329,7 @@ function renderRateMatch(destIn, weightVal, volumeVal, selKey) {
     html += '<div style="font-weight:600;margin-bottom:6px">⚠ 同目的港其他档有效价格（供参考）：</div>';
     missing.forEach(m => {
       const chl = channelLabel(m.airline, m.transit);
-      html += `<div style="margin:2px 0"><b>${esc(chl || m.airline)}</b>${(m.transit && !chl)?`<span style="color:var(--accent-ink);font-size:11px">(${esc(m.transit)})</span>`:''} ${esc(m.matchedDest)}：${esc(m.avail)} <span style="color:var(--text-3)">（${esc((m.sheetDate||'').replace(/-/g,'/'))}）</span></div>`;
+      html += `<div style="margin:2px 0"><b>${esc(chl || m.airline)}</b>${(m.transit && !chl)?`<span style="color:var(--accent-ink);font-size:12px">(${esc(m.transit)})</span>`:''} ${esc(m.matchedDest)}：${esc(m.avail)} <span style="color:var(--text-3)">（${esc((m.sheetDate||'').replace(/-/g,'/'))}）</span></div>`;
     });
     html += '</div>';
   }
@@ -4728,7 +4801,7 @@ function openDetail(id) {
           <button class="btn btn-primary btn-sm" id="qeSave">保存并重算</button>
           <button class="btn btn-ghost btn-sm" id="qeCancel">取消</button>
         </div>
-        <div style="font-size:11.5px;color:var(--text-3);margin-top:6px">保存后按新货量重算计费重/泡重比，并用当前表价库重新匹配价格</div>
+        <div style="font-size:12px;color:var(--text-3);margin-top:6px">保存后按新货量重算计费重/泡重比，并用当前表价库重新匹配价格</div>
       </div>
     </div>
 
@@ -4884,20 +4957,47 @@ function openDetail(id) {
     toast('已删除');
   });
 
-  $('modalMask').classList.add('show');
+  openDialog($('modalMask'));
 }
 
-function closeModal() { $('modalMask').classList.remove('show'); }
+// ---------- 弹窗焦点：打开时进弹窗、Tab 圈在弹窗内、关闭还回触发按钮 ----------
+const _dialogRet = new WeakMap();
+const DIALOG_FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+function openDialog(mask) {
+  if (!mask || mask.classList.contains('show')) return;
+  _dialogRet.set(mask, document.activeElement);
+  mask.classList.add('show');
+  const target = mask.querySelector(DIALOG_FOCUSABLE) || mask.querySelector('.modal');
+  if (target) { try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); } }
+}
+function closeDialog(mask) {
+  if (!mask) return;
+  mask.classList.remove('show');
+  const back = _dialogRet.get(mask);
+  _dialogRet.delete(mask);
+  if (back && back.focus && document.contains(back)) { try { back.focus({ preventScroll: true }); } catch (e) {} }
+}
+function closeModal() { closeDialog($('modalMask')); }
 $('modalClose').addEventListener('click', closeModal);
 $('modalMask').addEventListener('click', (e) => { if (e.target === $('modalMask')) closeModal(); });
 
-// ESC 关闭弹窗：详情弹窗优先，其次限时调价弹窗；没有弹窗时不影响输入框
+// Tab 在弹窗内循环；ESC 先关详情弹窗、再关限时调价弹窗；没有弹窗时不影响输入框
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab') {
+    const mask = document.querySelector('.modal-mask.show');
+    if (!mask) return;
+    const f = [...mask.querySelectorAll(DIALOG_FOCUSABLE)];
+    if (!f.length) { e.preventDefault(); return; }
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !mask.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (document.activeElement === last || !mask.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+    return;
+  }
   if (e.key !== 'Escape') return;
   const mm = $('modalMask');
   if (mm && mm.classList.contains('show')) { closeModal(); return; }
   const am = $('adjModalMask');
-  if (am && am.classList.contains('show')) am.classList.remove('show');
+  if (am && am.classList.contains('show')) closeDialog(am);
 });
 
 // @line:end id=js/trade/inq-detail
@@ -6968,7 +7068,7 @@ function rateRowHtml(s, inArchive) {
       </div>`;
   return `
     <tr style="${isExpired && !inArchive ? 'opacity:.55' : ''}">
-      <td data-label="航司"><b>${esc(s.airline)}</b>${s.transit?`<span style="display:block;font-size:11px;color:var(--accent-ink)">${esc(s.transit)}</span>`:''} ${adjTag}${isExpired&&!inArchive?'<span style="display:block;color:var(--red);font-size:11px">已过期</span>':''}</td>
+      <td data-label="航司"><b>${esc(s.airline)}</b>${s.transit?`<span style="display:block;font-size:12px;color:var(--accent-ink)">${esc(s.transit)}</span>`:''} ${adjTag}${isExpired&&!inArchive?'<span style="display:block;color:var(--red);font-size:12px">已过期</span>':''}</td>
       <td data-label="生效日">${esc((s.date||'').replace(/-/g,'/'))}</td>
       <td data-label="到期日">${expLabel}</td>
       <td data-label="操作">${actBtns}</td>
@@ -6983,7 +7083,7 @@ function rateActionsHandler(e) {
     const s = loadRates().find(x => x.id === id); if (!s) return;
     $('adjAirline').value = s.airline;
     $('adjTransit').value = s.transit || '';
-    renderAdjList(); $('adjModalMask').classList.add('show'); return;
+    renderAdjList(); openDialog($('adjModalMask')); return;
   }
   if (act === 'del') {
     const s = loadRates().find(x => x.id === id); if (!s) return;
@@ -7223,7 +7323,7 @@ function renderTransferList() {
   if (activeTransfer === 'Y8') {
     const g = {};
     Y8_AMS_TRUCKING.rows.forEach(r => { const [dest, , rate] = r; (g[rate] = g[rate] || []).push(dest); });
-    box.innerHTML = _transferLines(g) + `<div style="font-size:11px;color:var(--text-3);margin-top:8px;line-height:1.6">
+    box.innerHTML = _transferLines(g) + `<div style="font-size:12px;color:var(--text-3);margin-top:8px;line-height:1.6">
       最低收费 RMB/票；整车费用另议（见原表）；数据来源 2024 卡车转运表（Walllenborn，2024-08-01 生效）。
     </div>`;
     return;
@@ -7317,9 +7417,9 @@ function renderAdjList() {
 }
 
 // 限时调价弹窗开关（入口在已导入表价每行的"调价"按钮）
-$('adjModalClose').addEventListener('click', () => $('adjModalMask').classList.remove('show'));
+$('adjModalClose').addEventListener('click', () => closeDialog($('adjModalMask')));
 $('adjModalMask').addEventListener('click', (e) => {
-  if (e.target === $('adjModalMask')) $('adjModalMask').classList.remove('show');
+  if (e.target === $('adjModalMask')) closeDialog($('adjModalMask'));
 });
 
 // @line:end id=js/trade/transfer-fee
@@ -7491,14 +7591,14 @@ function runQuickSearch() {
     });
     const zh = dict[code]
       ? '<span style="color:var(--text-3);font-size:12px;font-weight:400;margin-left:8px">' + esc(infoOf(code)) + '</span>'
-      : ' <span style="color:var(--accent-ink);font-size:12px;font-weight:400;margin-left:8px">中文名未收录</span><button class="btn btn-ghost btn-sm quick-add-cn" data-code="' + esc(code) + '" style="padding:2px 8px;font-size:11px;margin-left:6px">补充</button>';
+      : ' <span style="color:var(--accent-ink);font-size:12px;font-weight:400;margin-left:8px">中文名未收录</span><button class="btn btn-ghost btn-sm quick-add-cn" data-code="' + esc(code) + '" style="padding:2px 8px;font-size:12px;margin-left:6px">补充</button>';
     if (found) {
       html += '<div style="margin-bottom:6px"><div style="font-size:14px;font-weight:700;margin:2px 0 8px">' + code + zh + '</div>' + part + '</div>';
       anyFound = true;
     } else if (codes.length === 1) {
       const cn = infoOf(code);
       html += '<div class="empty">表价库里没有 ' + esc(code) + (cn ? '（' + esc(cn) + '）' : '') +
-        (dict[code] ? '' : ' <button class="btn btn-ghost btn-sm quick-add-cn" data-code="' + esc(code) + '" style="padding:2px 8px;font-size:11px">补充中文名</button>') + '</div>';
+        (dict[code] ? '' : ' <button class="btn btn-ghost btn-sm quick-add-cn" data-code="' + esc(code) + '" style="padding:2px 8px;font-size:12px">补充中文名</button>') + '</div>';
     }
   });
   if (!anyFound && !html) html = '<div class="empty">' + esc(raw) + '：该目的港暂无匹配表价</div>';
@@ -8097,8 +8197,9 @@ function parseUnifiedMain(text, rawText, ctx) {
     };
   }
   const parsed = segs.map(s => Object.assign(parseSeg(s.content), { label: s.label }));
-  // 比重档驱动格式：1:167 托盘33 散货32（每档给托盘+散货价，无 flat 平档）——如 MXP/FRA 统配
-  const ratioDriven = /1:\s*\d+\s*(?:托盘|散货)/.test(text);
+  // 比重档驱动格式：1:167 [平货|以下|以上] 托盘33 散货32（平货→flat，以下→<1:N，以上→1:N+）——如 MXP/FRA 统配
+  const ratioDriven = /1:\s*\d+\s*(?:平货|以下|以上)?\s*(?:托盘|散货)/.test(text);
+  const modRatio = /1:\s*\d+\s*(?:平货|以下|以上)\s*(?:托盘|散货)/.test(text);
   if (ratioDriven) {
     // 只按表价给的档位建价：统配表只报比重档（1:xxx 托盘/散货），没有重量档就统一挂 w100，不补 45/300/500/1000
     const wKeys2 = ['w100'];
@@ -8117,6 +8218,8 @@ function parseUnifiedMain(text, rawText, ctx) {
     if (overCbm) extraNotes.push(`超${overCbm[1]}方散货适用托盘价`);
     const overT = text.match(/单件超\s*(\d+(?:\.\d+)?)\s*T[^。！!；;]*/);
     if (overT) extraNotes.push(`单件超${overT[1]}T单独确认`);
+    const overLimit = text.match(/单票重量超\s*(\d+(?:\.\d+)?)\s*吨[，,]?\s*散货超\s*(\d+(?:\.\d+)?)\s*方[^。！!；;]*单询/);
+    if (overLimit) extraNotes.push(`单票重量超${overLimit[1]}吨，散货超${overLimit[2]}方，请单询`);
     // 排仓规则（平泡货 3-4天清统排）
     if (/按开板顺序|收满顺延/.test(text)) extraNotes.push('按开板顺序排仓，收满顺延后一班');
     const toDP2 = (d) => { const out = {}; Object.keys(d).forEach(k => { out[k] = {}; wKeys2.forEach(w => out[k][w] = d[k]); }); return out; };
@@ -8124,12 +8227,13 @@ function parseUnifiedMain(text, rawText, ctx) {
       const palD = {}, bulkD = {};
       const tiers = [];
       const content = String(s.content || '');
-      const re = /1:\s*(\d+)\s*托盘\s*(\d+(?:\.\d+)?)\s*散货\s*(\d+(?:\.\d+)?)/gi;
+      const re = /1:\s*(\d+)\s*(平货|以下|以上)?\s*托盘\s*(\d+(?:\.\d+)?)\s*散货\s*(\d+(?:\.\d+)?)/gi;
+      const ratioKey = (n, mod) => mod === '以下' ? `<1:${n}` : mod === '平货' ? 'flat' : `1:${n}+`;
       const parseBlock = (blk) => {
         const o = { palD: {}, bulkD: {} };
         re.lastIndex = 0;
         let x;
-        while ((x = re.exec(blk))) { o.palD[+x[1]] = +x[2]; o.bulkD[+x[1]] = +x[3]; }
+        while ((x = re.exec(blk))) { const k = ratioKey(x[1], x[2]); o.palD[k] = +x[3]; o.bulkD[k] = +x[4]; }
         return o;
       };
       // 重量门槛行「+100K / +300K」把同一段切成多个计价层（如平泡货按货量分档）
@@ -8159,11 +8263,14 @@ function parseUnifiedMain(text, rawText, ctx) {
     const others2 = segParsed.slice(0, -1);
     if (main2 && Object.keys(main2.bulkD).length) {
       // 档列表取所有段的并集（如 FRA 1-2天有 1:800、3-4天没有，主段缺失档显示 '-'）
-      const ratioSet = new Set();
-      segParsed.forEach(sp => { Object.keys(sp.bulkD).forEach(k => ratioSet.add(+k)); Object.keys(sp.palD).forEach(k => ratioSet.add(+k)); });
-      const ratios = [...ratioSet].sort((a, b) => a - b);
-      const densityDef2 = ratios.map((r, i) => ({ key: `1:${r}+`, min: i === 0 ? 0 : ratios[i - 1], max: i === ratios.length - 1 ? Infinity : ratios[i + 1] }));
-      const segDP = (sp, isPal) => { const d = {}; const src = isPal ? sp.palD : sp.bulkD; ratios.forEach(r => { if (src[r] !== undefined) d[`1:${r}+`] = src[r]; }); return d; };
+      const keySet = new Set();
+      segParsed.forEach(sp => { Object.keys(sp.bulkD).forEach(k => keySet.add(k)); Object.keys(sp.palD).forEach(k => keySet.add(k)); });
+      const keys = [...keySet];
+      // 带 平货/以下/以上 时按语义建档（flat / <1:N / 1:N+）；无修饰词沿用旧 1:N+ 区间
+      const densityDef2 = modRatio
+        ? buildDensityDef(keys.map(k => k === 'flat' ? { key: 'flat', flat: true } : (k.startsWith('<1:') ? { key: k, max: +k.slice(3) } : { key: k, min: +k.slice(2, -1) })))
+        : (() => { const rs = keys.map(k => +k.slice(2, -1)).sort((a, b) => a - b); return rs.map((r, i) => ({ key: `1:${r}+`, min: i === 0 ? 0 : rs[i - 1], max: i === rs.length - 1 ? Infinity : rs[i + 1] })); })();
+      const segDP = (sp, isPal) => { const d = {}; const src = isPal ? sp.palD : sp.bulkD; keys.forEach(k => { if (src[k] !== undefined) d[k] = src[k]; }); return d; };
       // 重量门槛分层（如平泡货 +100K / +300K）：同一档位按重量门槛给不同价
       const tiersOf = (sp) => {
         const list = (sp.tiers && sp.tiers.length ? sp.tiers : [{ minKg: 0, palD: sp.palD, bulkD: sp.bulkD }])
@@ -8196,7 +8303,7 @@ function parseUnifiedMain(text, rawText, ctx) {
             const hi = i < ts.length - 1 ? ts[i + 1].minKg : Infinity;
             Object.keys(WK_LO).forEach(w => { const s0 = WK_LO[w]; if ((s0 >= t.minKg && s0 < hi) || (i === 0 && s0 < t.minKg)) cell[w] = v; });
           });
-          out[`1:${r}+`] = cell;
+          out[r] = cell;
         });
         return out;
       };
@@ -8731,7 +8838,7 @@ function openRateDetail(id) {
     html += '<div class="empty">这条表价还没有数据</div>';
   }
   $('modalBody').innerHTML = html;
-  $('modalMask').classList.add('show');
+  openDialog($('modalMask'));
 }
 
 // @line:end id=js/trade/parser-registry
@@ -9119,7 +9226,7 @@ $('btnCloudSync').addEventListener('click', () => cloudSyncAll(false));
 // 顶部刷新：强制刷新整页（带时间戳绕过浏览器/PWA 缓存），页面加载后会自动静默拉取云端最新数据
 function refreshUrl() {
   const sep = location.search ? '&' : '?';
-  return location.pathname + location.search + sep + '_r=' + Date.now();
+  return location.pathname + location.search + sep + '_r=' + Date.now() + location.hash;
 }
 $('btnRefresh').addEventListener('click', () => {
   const btn = $('btnRefresh');
