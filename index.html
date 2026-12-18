@@ -1327,6 +1327,15 @@
   .rate-pool-tab.is-active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .rate-pool-tab.is-active:hover { background: var(--accent); color: var(--on-accent); }
   .rate-pool-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  @media (max-width: 720px) {
+    /* 手机上一行放下三栏：等分占满、收紧内边距 */
+    .rate-pool-tabs { flex-wrap: nowrap; gap: 6px; }
+    .rate-pool-tabs .rate-pool-tab {
+      flex: 1 1 0; min-width: 0;
+      padding-left: 6px; padding-right: 6px;
+      font-size: 12px; white-space: nowrap;
+    }
+  }
   /* 过期表价与有效表价同底色，不做额外区分；仅保留航司分组按钮的内边距 */
   #ratePoolExpired .expired-group-head { background: transparent; }
   #ratePoolExpired .expired-tabbar { padding: 10px 8px 12px; }
