@@ -666,42 +666,6 @@
       padding-top: 8px;
     }
   }
-  .expired-toggle {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 12px 16px;
-    background: transparent;
-    border: 0;
-    border-top: 1px solid var(--border);
-    color: var(--text-2);
-    font: inherit;
-    font-size: 13px;
-    text-align: left;
-    cursor: pointer;
-  }
-  .expired-toggle b { color: var(--red); font-weight: 600; }
-  .expired-toggle:hover { background: var(--bg); }
-  .rate-list-toggle {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 20px 24px;
-    background: transparent;
-    border: 0;
-    color: var(--text);
-    font: inherit;
-    font-size: 14.5px;
-    font-weight: 600;
-    text-align: left;
-    cursor: pointer;
-  }
-  .rate-list-toggle:hover { background: var(--bg); }
-  .rate-list-toggle b { color: var(--primary); font-weight: 600; }
   .expired-group-head {
     display: flex;
     align-items: center;
@@ -1310,7 +1274,7 @@
     #syncBackend, #retentionDays { padding-top: 0; padding-bottom: 0; }
   }
   
-  #rateListWrap > table.mobile-cards th:last-child { text-align: right; }
+  #ratePoolActive > table.mobile-cards th:last-child { text-align: right; }
 
   /* ---------- 表价行内操作：默认是"彩色文字"，悬停才变成按钮 ---------- */
   .rate-actions {
@@ -1349,62 +1313,23 @@
   .app-footer .dot { opacity: .5; }
 
 /* @line:begin id=css/trade/rate-fold */
-  /* ---------- 折叠条（已导入表价 / 已过期归档） ---------- */
-  .rate-list-toggle {
-    padding: 15px 18px;
-    font-size: 13.5px;
-    font-weight: 650;
-    letter-spacing: -.004em;
-    transition: background .16s ease;
-  }
-  .rate-list-toggle:hover, .expired-toggle:hover { background: var(--row-hover); }
-  .rate-list-toggle b { font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
-  .expired-toggle {
-    padding: 12px 18px;
-    font-size: 12.5px;
-    color: var(--text-2);
-    transition: background .16s ease;
-  }
-  #rateListArrow, #expiredRateArrow {
-    display: inline-flex;
+  /* 表价列表切换：有效 / 过期 / 限时调价，按钮样式同转运费切换 */
+  .rate-pool-tabs {
+    display: flex;
     align-items: center;
-    gap: 5px;
-    padding: 3px 10px 3px 11px;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--panel);
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--text-3);
-    transition: border-color .15s ease, color .15s ease;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
   }
-  #rateListArrow::after, #expiredRateArrow::after {
-    content: "";
-    width: 4.5px; height: 4.5px;
-    border-right: 1.5px solid currentColor;
-    border-bottom: 1.5px solid currentColor;
-    transform: rotate(45deg) translate(-1px, -1px);
-    transition: transform .18s ease;
-  }
-  #rateListArrow[data-open="1"]::after, #expiredRateArrow[data-open="1"]::after {
-    transform: rotate(-135deg) translate(-1px, -1px);
-  }
-  @media (hover: hover) {
-    .rate-list-toggle:hover #rateListArrow,
-    .expired-toggle:hover #expiredRateArrow {
-      border-color: var(--primary); color: var(--primary);
-      text-decoration: underline; text-underline-offset: 2px;
-    }
-  }
-  .rate-list-toggle:focus-visible #rateListArrow,
-  .expired-toggle:focus-visible #expiredRateArrow { outline: 2px solid var(--primary); outline-offset: 2px; }
-  /* 过期区降饱和：左侧 3px 灰条 + 灰底，与上方有效表价一眼分开 */
-  #expiredRateBox { border-top: 1px solid var(--border); background: var(--bg); box-shadow: inset 3px 0 0 var(--text-3); }
-  #expiredRateBox .expired-toggle { color: var(--text-3); }
-  #expiredRateBox .expired-toggle b { color: var(--text-2); }
-  #expiredRateBox .expired-group-head { background: transparent; }
-  #expiredRateBox .archive-table tbody tr { color: var(--text-3); }
-  #expiredRateBox .archive-table td[data-label="操作"] .btn { opacity: .82; }
+  .rate-pool-tab b { font-weight: 700; margin-left: 2px; }
+  .rate-pool-tab.is-active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .rate-pool-tab.is-active:hover { background: var(--accent); color: var(--on-accent); }
+  .rate-pool-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  /* 过期表价与有效表价同底色，不做额外区分；仅保留航司分组按钮的内边距 */
+  #ratePoolExpired .expired-group-head { background: transparent; }
+  #ratePoolExpired .expired-tabbar { padding: 10px 8px 12px; }
 
 /* @line:end id=css/trade/rate-fold */
   /* ---------- 空状态 / 匹配项 / 弹窗 ---------- */
@@ -1718,8 +1643,8 @@
      因为左卡底部也有一组，两处同时出现会让「保存」这个动作失去唯一入口。 */
   .quick-layout { display: grid; grid-template-columns: minmax(0, 1fr) 284px; column-gap: 24px; align-items: start; }
   .ql-input { grid-column: 1; grid-row: 1; }
-  /* 右栏摘要约 560 高，输入框跟着撑开，避免短内容时左下大片留白 */
-  #rawText { min-height: 300px; }
+  /* 输入框留 4–5 行高即可，把首屏空间让给下方表价参考 */
+  #rawText { min-height: 124px; }
   .ql-rest { grid-column: 1; grid-row: 2; }
   .quick-aside { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 64px; }
   .sum-card { background: var(--card); border-radius: var(--radius); padding: 22px 22px 20px; }
@@ -1803,7 +1728,6 @@
   #ccAddDim, #ccCalcVol, #ccDelDim, #btnDetailToCost, #btnDelInq,
   .option-group label { height: 36px; }
   #calPrev, #calNext, #calToday { height: 40px; padding: 0 14px; }
-  #rateListArrow, #expiredRateArrow { padding: 5px 11px; }
   .tab { background: transparent; border: 0; border-bottom: 2px solid transparent; font-family: inherit; }
   .tab:focus-visible { outline: 2px solid var(--primary); outline-offset: -4px; border-radius: 8px; }
   @media (max-width: 720px) {
@@ -1817,10 +1741,8 @@
     .inq-view-seg .seg-btn { padding: 0 14px; }
     .modal-close { width: 44px; height: 44px; }
     .tb-actions .refresh-btn, .theme-btn { width: 42px; height: 42px; }
-    #rateListToggle, #expiredRateToggle { min-height: 44px; }
     .inq-toolbar-row #searchBox, .quick-query-row input, #filterStatus, #filterDays { height: 44px; }
     #view-cost .cv-f input, #view-cost .cv-f select, #dealSearch, #tdSearch { height: 44px; }
-    #rateListArrow, #expiredRateArrow { padding: 6px 12px; }
     /* 月历：卡片左右内边距收窄，7 列才够每格 44px 宽（338 - 6×5 = 308） */
     #calCard { padding-left: 8px; padding-right: 8px; }
     .cal-week, .cal-grid { gap: 5px; }
@@ -2049,7 +1971,6 @@
       <h1>航司表价</h1>
       <p>导入 Excel 表价，按航司与到期日管理，支持限时调价</p>
     </div>
-    <div class="ph-chips" id="phRates"></div>
   </div>
 
   <div class="card">
@@ -2062,44 +1983,44 @@
       <button class="btn btn-primary" id="btnQuickSearch">查询</button>
     </div>
     <div id="quickResult" style="margin-top:12px"></div>
-  </div>
-
-  <div class="card" style="padding:0;overflow:hidden">
-    <button type="button" id="rateListToggle" class="rate-list-toggle">
-      <span>已导入表价 <b id="rateListCount">0</b> 张</span>
-      <span id="rateListArrow">展开</span>
-    </button>
-    <div id="rateListWrap" style="display:none">
-      <div class="rate-tabs-title" id="rateCategoryRow" style="padding:0 16px 12px">
-        <button class="btn btn-sm btn-primary rate-cat-tab tab-all" data-cat="all">全部</button>
-        <div id="rateCategoryTabs" style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="btn btn-sm btn-ghost rate-cat-tab" data-cat="aa">AA</button>
-          <button class="btn btn-sm btn-ghost rate-cat-tab" data-cat="dl">DL</button>
-          <button class="btn btn-sm btn-ghost rate-cat-tab" data-cat="lh">LH</button>
-          <button class="btn btn-sm btn-ghost rate-cat-tab" data-cat="uc">UC</button>
-          <button class="btn btn-sm btn-ghost rate-cat-tab" data-cat="unified">统配</button>
-          <button class="btn btn-sm btn-ghost rate-cat-tab" data-cat="other">其他</button>
-        </div>
-      </div>
-      <table class="mobile-cards">
-        <thead>
-          <tr>
-            <th style="width:24%">航司</th>
-            <th style="width:22%">生效日</th>
-            <th style="width:22%">到期日</th>
-            <th style="width:32%">操作</th>
-          </tr>
-        </thead>
-        <tbody id="rateListBody"></tbody>
-      </table>
-      <div class="empty" id="rateListEmpty">还没有导入表价</div>
+    <div class="rate-pool-tabs">
+      <button type="button" class="btn btn-sm btn-ghost rate-pool-tab" data-pool="active" aria-pressed="false">有效表价 <b id="ratePoolActiveCount">0</b></button>
+      <button type="button" class="btn btn-sm btn-ghost rate-pool-tab" data-pool="expired" aria-pressed="false">过期表价 <b id="ratePoolExpiredCount">0</b></button>
+      <button type="button" class="btn btn-sm btn-ghost rate-pool-tab" data-pool="adj" aria-pressed="false">限时调价 <b id="ratePoolAdjCount">0</b></button>
     </div>
-    <div id="expiredRateBox" style="display:none">
-      <button type="button" id="expiredRateToggle" class="expired-toggle">
-        <span>已过期表价 <b id="expiredRateCount">0</b> 张（按航司归档）</span>
-        <span id="expiredRateArrow">展开</span>
-      </button>
-      <div id="expiredRateGroups" style="display:none"></div>
+    <div id="ratePoolPanels" style="margin-top:12px">
+      <div id="ratePoolActive" style="display:none">
+        <div class="rate-tabs-title" id="rateCategoryRow" style="padding:0 0 12px">
+          <button class="btn btn-sm btn-primary rate-cat-tab tab-all" data-cat="all">全部</button>
+          <div id="rateCategoryTabs" style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn btn-sm btn-ghost rate-cat-tab" data-cat="aa">AA</button>
+            <button class="btn btn-sm btn-ghost rate-cat-tab" data-cat="dl">DL</button>
+            <button class="btn btn-sm btn-ghost rate-cat-tab" data-cat="lh">LH</button>
+            <button class="btn btn-sm btn-ghost rate-cat-tab" data-cat="uc">UC</button>
+            <button class="btn btn-sm btn-ghost rate-cat-tab" data-cat="unified">统配</button>
+            <button class="btn btn-sm btn-ghost rate-cat-tab" data-cat="other">其他</button>
+          </div>
+        </div>
+        <table class="mobile-cards">
+          <thead>
+            <tr>
+              <th style="width:24%">航司</th>
+              <th style="width:22%">生效日</th>
+              <th style="width:22%">到期日</th>
+              <th style="width:32%">操作</th>
+            </tr>
+          </thead>
+          <tbody id="rateListBody"></tbody>
+        </table>
+        <div class="empty" id="rateListEmpty">还没有导入表价</div>
+      </div>
+      <div id="ratePoolExpired" style="display:none">
+        <div id="expiredRateGroups"></div>
+      </div>
+      <div id="ratePoolAdj" style="display:none">
+        <div id="rateAdjListBody"></div>
+        <div class="empty" id="rateAdjListEmpty" style="padding:14px;display:none">当前没有生效调价</div>
+      </div>
     </div>
   </div>
 
@@ -3093,19 +3014,6 @@ function updatePageHeads() {
   }
   // 报价记录页头芯片：月历汇总已展示，不再重复
 
-  // 航司表价：有效 / 已过期 / 生效调价
-  const rt = $('phRates');
-  if (rt) {
-    const rates = loadRates();
-    const active = rates.filter(s => !rateIsExpired(s)).length;
-    const expired = rates.length - active;
-    // 与「限时调价」弹窗同口径，只数生效中的；已过期的不再计入
-    const today = todayStr();
-    const adjs = loadAdjs().filter(a => !a.expiry || a.expiry >= today).length;
-    rt.innerHTML = phChip('有效表价', active, active ? 'green' : '') +
-                   phChip('已过期', expired, expired ? 'red' : '') +
-                   phChip('限时调价', adjs, adjs ? 'primary' : '');
-  }
   // 后台管理：本地占用
   const d = $('phData');
   if (d) {
@@ -4162,7 +4070,9 @@ function collectMatches(dest, weight, volume) {
       seen[key] = m;
     }
   });
-  const finalMatches = Object.values(seen).sort((a,b) => a.final - b.final);
+  // 同价并列时默认 AA 经HND 优先（上海 AA 主推渠道）
+  const isAAHND = m => /^AA$/i.test(String(m.airline || '').trim()) && /HND/.test(m.transit || '');
+  const finalMatches = Object.values(seen).sort((a,b) => (a.final - b.final) || ((isAAHND(b) ? 1 : 0) - (isAAHND(a) ? 1 : 0)));
   return { matches: finalMatches, missing, mutedHits, calc: c, wk, sheets };
 }
 
@@ -4324,7 +4234,7 @@ function renderRateMatch(destIn, weightVal, volumeVal, selKey) {
         }).join(' · ') +
         '</div>';
     }
-    const active = hasSel ? i === selIdx : m.final === matches[0].final;
+    const active = hasSel ? i === selIdx : i === 0;
     return `
     <div class="similar-item" data-rate-key="${esc(keys[i])}" title="点击选择这一档" style="cursor:pointer${active ? ';border-color:var(--primary);background:var(--primary-soft)' : ''}">
       <div class="similar-left">
@@ -7057,7 +6967,6 @@ function classifyRate(s) {
   if (rows.some(r => r && /统配/.test(r.remark || ''))) return 'unified';
   return 'other';
 }
-let _expiredOpen = false;
 let _expiredAirline = '';   // 归档区当前展开的航司（'' = 全部收起）
 function rateIsExpired(s) {
   return s.expired === true || (s.expiry && s.expiry < todayStr());
@@ -7120,10 +7029,9 @@ function rateActionsHandler(e) {
   }
 }
 function renderExpiredArchive(expired) {
-  const box = $('expiredRateBox'), groups = $('expiredRateGroups');
-  if (!expired.length) { box.style.display = 'none'; groups.innerHTML = ''; return; }
-  box.style.display = 'block';
-  $('expiredRateCount').textContent = expired.length;
+  const groups = $('expiredRateGroups');
+  if (!groups) return;
+  if (!expired.length) { groups.innerHTML = '<div class="empty">暂无过期表价</div>'; return; }
   const byAirline = {};
   expired.forEach(s => {
     const k = (s.airline || '未填航司').toUpperCase();
@@ -7146,9 +7054,6 @@ function renderExpiredArchive(expired) {
       </table>
     </div>`;
     }).join('');
-  groups.style.display = _expiredOpen ? 'block' : 'none';
-  const _ea = $('expiredRateArrow');
-  if (_ea) { _ea.textContent = _expiredOpen ? '收起' : '展开'; _ea.dataset.open = _expiredOpen ? '1' : '0'; }
   if (!groups.__delegated) { groups.__delegated = true; groups.addEventListener('click', rateActionsHandler); }
   if (!groups.__tabDelegated) { groups.__tabDelegated = true; groups.addEventListener('click', expiredAirlineTabHandler); }
 }
@@ -7182,14 +7087,36 @@ function dedupeExpiredRates() {
   dup.forEach(id => tombstoneRate(id));
   return dup.length;
 }
-let _rateListOpen = false;
-function applyRateListFold() {
-  const wrap = $('rateListWrap');
-  if (wrap) wrap.style.display = _rateListOpen ? 'block' : 'none';
-  const arrow = $('rateListArrow');
-  if (arrow) { arrow.textContent = _rateListOpen ? '收起' : '展开'; arrow.dataset.open = _rateListOpen ? '1' : '0'; }
+// 表价池切换：有效表价 / 过期表价 / 限时调价，默认全部收起，再点同一按钮收起
+let _ratePoolTab = '';
+function applyRatePoolTab() {
+  ['active', 'expired', 'adj'].forEach(k => {
+    const btn = document.querySelector('.rate-pool-tab[data-pool="' + k + '"]');
+    if (btn) {
+      const on = k === _ratePoolTab;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    const panel = $('ratePool' + k.charAt(0).toUpperCase() + k.slice(1));
+    if (panel) panel.style.display = k === _ratePoolTab ? 'block' : 'none';
+  });
 }
-$('rateListToggle').addEventListener('click', () => { _rateListOpen = !_rateListOpen; applyRateListFold(); });
+document.querySelectorAll('.rate-pool-tab').forEach(btn => btn.addEventListener('click', () => {
+  _ratePoolTab = (_ratePoolTab === btn.dataset.pool) ? '' : btn.dataset.pool;
+  applyRatePoolTab();
+}));
+function updateRatePoolCounts() {
+  const rates = loadRates();
+  const active = rates.filter(s => !rateIsExpired(s)).length;
+  const expired = rates.length - active;
+  // 与「限时调价」弹窗同口径，只数生效中的；已过期的不再计入
+  const today = todayStr();
+  const adjs = loadAdjs().filter(a => !a.expiry || a.expiry >= today).length;
+  const set = (id, n) => { const el = $(id); if (el) el.textContent = n; };
+  set('ratePoolActiveCount', active);
+  set('ratePoolExpiredCount', expired);
+  set('ratePoolAdjCount', adjs);
+}
 function renderRateList() {
   const removedDup = dedupeExpiredRates();
   if (removedDup) toast(`已清理 ${removedDup} 张重复的过期表价`);
@@ -7199,25 +7126,18 @@ function renderRateList() {
   const expired = filtered.filter(rateIsExpired);
   const tbody = $('rateListBody');
   const emptyEl = $('rateListEmpty');
-  if ($('rateListCount')) $('rateListCount').textContent = active.length;
   tbody.innerHTML = active.map(s => rateRowHtml(s, false)).join('');
   if (active.length) {
     emptyEl.style.display = 'none';
   } else {
     emptyEl.style.display = 'block';
-    emptyEl.textContent = expired.length ? `暂无有效表价，已过期 ${expired.length} 张在下方归档` : '还没有导入表价';
+    const expiredAll = all.length - all.filter(s => !rateIsExpired(s)).length;
+    emptyEl.textContent = expiredAll ? `暂无有效表价，过期 ${expiredAll} 张见「过期表价」` : '还没有导入表价';
   }
   renderExpiredArchive(expired);
   if (!tbody.__delegated) { tbody.__delegated = true; tbody.addEventListener('click', rateActionsHandler); }
-  updatePageHeads();
+  updateRatePoolCounts();
 }
-
-// 已过期表价归档：展开 / 收起
-$('expiredRateToggle').addEventListener('click', () => {
-  _expiredOpen = !_expiredOpen;
-  const cur = loadRates().filter(s => (_rateCategory === 'all' || classifyRate(s) === _rateCategory) && rateIsExpired(s));
-  renderExpiredArchive(cur);
-});
 
 document.querySelectorAll('.rate-cat-tab').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -7391,27 +7311,18 @@ function adjScope(a) {
   return { sameAirline: same.length, active, expired: inScope.length - active };
 }
 
-function renderAdjList() {
-  const all = loadAdjs();
-  const today = todayStr();
-  const box = $('adjListBody');
-  const empty = $('adjListEmpty');
-  const active = all.filter(a => !a.expiry || a.expiry >= today);
-  // 到期的不再参与匹配，但要列出来，否则列表里看不到、又占着存储，用户无从清理
-  const dead = all.filter(a => a.expiry && a.expiry < today);
-  empty.style.display = active.length ? 'none' : 'block';
-  const item = (a, dim) => {
-    const cov = adjScope(a);
-    const covText = cov.active
-      ? `当前覆盖 ${cov.active} 张有效表价`
-      : cov.expired
-        ? `<span style="color:var(--red)">对应表价已过期（${cov.expired} 张，在下方归档区）</span>`
-        : cov.sameAirline
-          ? '<span style="color:var(--red)">中转点与现有表价不一致，不会生效</span>'
-          : '<span style="color:var(--red)">该航司没有任何表价，不会生效</span>';
-    const future = a.date && a.date > today ? ` · <span style="color:var(--accent-ink)">${esc(a.date.replace(/-/g,'/'))} 起生效</span>` : '';
-    const done = dim ? ' · <span style="color:var(--text-3)">已到期</span>' : '';
-    return `
+function adjItemHtml(a, dim, today) {
+  const cov = adjScope(a);
+  const covText = cov.active
+    ? `当前覆盖 ${cov.active} 张有效表价`
+    : cov.expired
+      ? `<span style="color:var(--red)">对应表价已过期（${cov.expired} 张，见「过期表价」）</span>`
+      : cov.sameAirline
+        ? '<span style="color:var(--red)">中转点与现有表价不一致，不会生效</span>'
+        : '<span style="color:var(--red)">该航司没有任何表价，不会生效</span>';
+  const future = a.date && a.date > today ? ` · <span style="color:var(--accent-ink)">${esc(a.date.replace(/-/g,'/'))} 起生效</span>` : '';
+  const done = dim ? ' · <span style="color:var(--text-3)">已到期</span>' : '';
+  return `
     <div class="similar-item"${dim ? ' style="opacity:.62"' : ''}>
       <div class="similar-left">
         <b>${esc(String(a.airline||'').trim())}${a.transit ? '·' + esc(a.transit) : '（全部中转点）'}</b>
@@ -7420,15 +7331,29 @@ function renderAdjList() {
       </div>
       <button class="btn btn-ghost btn-sm" data-id="${a.id}" style="color:var(--red)">删</button>
     </div>`;
-  };
-  box.innerHTML = active.map(a => item(a, false)).join('') +
-    (dead.length ? `<div class="card-title" style="margin:16px 0 6px;font-size:13px">已失效（${dead.length}）</div>` + dead.map(a => item(a, true)).join('') : '');
-  box.querySelectorAll('button[data-id]').forEach(b => b.addEventListener('click', () => {
-    if (!confirm('删除这条限时调价？')) return;
-    tombstoneAdj(b.dataset.id);
-    renderAdjList();
-    renderRateList();
-  }));
+}
+function renderAdjList() {
+  const all = loadAdjs();
+  const today = todayStr();
+  const active = all.filter(a => !a.expiry || a.expiry >= today);
+  // 到期的不再参与匹配，但要列出来，否则列表里看不到、又占着存储，用户无从清理
+  const dead = all.filter(a => a.expiry && a.expiry < today);
+  const html = active.map(a => adjItemHtml(a, false, today)).join('') +
+    (dead.length ? `<div class="card-title" style="margin:16px 0 6px;font-size:13px">已失效（${dead.length}）</div>` + dead.map(a => adjItemHtml(a, true, today)).join('') : '');
+  [['adjListBody', 'adjListEmpty'], ['rateAdjListBody', 'rateAdjListEmpty']].forEach(([bid, eid]) => {
+    const box = $(bid);
+    if (!box) return;
+    const empty = $(eid);
+    if (empty) empty.style.display = active.length ? 'none' : 'block';
+    box.innerHTML = html;
+    box.querySelectorAll('button[data-id]').forEach(b => b.addEventListener('click', () => {
+      if (!confirm('删除这条限时调价？')) return;
+      tombstoneAdj(b.dataset.id);
+      renderAdjList();
+      renderRateList();
+    }));
+  });
+  updateRatePoolCounts();
 }
 
 // 限时调价弹窗开关（入口在已导入表价每行的"调价"按钮）
