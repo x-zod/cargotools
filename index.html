@@ -1391,8 +1391,20 @@
   }
   @media (hover: hover) {
     .rate-list-toggle:hover #rateListArrow,
-    .expired-toggle:hover #expiredRateArrow { border-color: var(--text-3); color: var(--text-2); }
+    .expired-toggle:hover #expiredRateArrow {
+      border-color: var(--primary); color: var(--primary);
+      text-decoration: underline; text-underline-offset: 2px;
+    }
   }
+  .rate-list-toggle:focus-visible #rateListArrow,
+  .expired-toggle:focus-visible #expiredRateArrow { outline: 2px solid var(--primary); outline-offset: 2px; }
+  /* 过期区降饱和：左侧 3px 灰条 + 灰底，与上方有效表价一眼分开 */
+  #expiredRateBox { border-top: 1px solid var(--border); background: var(--bg); box-shadow: inset 3px 0 0 var(--text-3); }
+  #expiredRateBox .expired-toggle { color: var(--text-3); }
+  #expiredRateBox .expired-toggle b { color: var(--text-2); }
+  #expiredRateBox .expired-group-head { background: transparent; }
+  #expiredRateBox .archive-table tbody tr { color: var(--text-3); }
+  #expiredRateBox .archive-table td[data-label="操作"] .btn { opacity: .82; }
 
 /* @line:end id=css/trade/rate-fold */
   /* ---------- 空状态 / 匹配项 / 弹窗 ---------- */
@@ -1706,6 +1718,8 @@
      因为左卡底部也有一组，两处同时出现会让「保存」这个动作失去唯一入口。 */
   .quick-layout { display: grid; grid-template-columns: minmax(0, 1fr) 284px; column-gap: 24px; align-items: start; }
   .ql-input { grid-column: 1; grid-row: 1; }
+  /* 右栏摘要约 560 高，输入框跟着撑开，避免短内容时左下大片留白 */
+  #rawText { min-height: 300px; }
   .ql-rest { grid-column: 1; grid-row: 2; }
   .quick-aside { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 64px; }
   .sum-card { background: var(--card); border-radius: var(--radius); padding: 22px 22px 20px; }
@@ -1758,6 +1772,7 @@
     /* 内容变化不该改卡片宽度：flex 列方向会让子项按 max-content 收缩 */
     .quick-layout > * { width: 100%; }
     .ql-input { order: 1; }
+    #rawText { min-height: 124px; }
     .ql-rest { order: 2; }
     .quick-aside { order: 3; position: static; }
     .sum-card { border-radius: 16px; padding: 18px; }
@@ -1782,7 +1797,7 @@
   .modal-close { width: 40px; height: 40px; }
   .btn-danger { color: var(--red-ink); }
   .seg-btn, .inq-view-seg .seg-btn { height: 36px; padding: 0 12px; }
-  #ccDelDim { min-width: 44px; padding-left: 0; padding-right: 0; }
+  #ccDelDim { min-width: 44px; padding-left: 0; padding-right: 0; justify-content: center; }
   .btn-sm, .btn-mini, .mobile-cards td .btn-ghost { height: 34px; }
   #btnExport, #btnImport, #btnExportCSV, #btnWipe,
   #ccAddDim, #ccCalcVol, #ccDelDim, #btnDetailToCost, #btnDelInq,
@@ -1852,7 +1867,7 @@
   <div class="quick-layout">
     <div class="card ql-input">
       <div class="card-title">输入询价数据</div>
-      <textarea id="rawText" placeholder="例：上海浦东 → LAX，5件 120kg 1.2CBM，客户 ABC，托盘货"></textarea>
+      <textarea id="rawText" placeholder="如遇识别不正确，请手动输入并联系Zod修复"></textarea>
       <div class="btn-row">
         <button class="btn btn-primary" id="btnParse">解析</button>
         <button class="btn btn-ghost" id="btnClear">清空</button>
