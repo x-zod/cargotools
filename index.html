@@ -8433,6 +8433,12 @@ function detectRateMeta(text) {
   else if (/LH\b|上海LH|汉莎/.test(t)) m.airline = 'LH';
   // 南美统配（GRU/LIM/SCL/UIO/BOG/EZE 等共享比重阶梯）→ 统配性质
   else if (/(^|\s)(GRU|LIM|SCL|UIO|BOG|EZE|VCP|MAO|CWB)\s+1:\d+/.test(t) && /南美/.test(t)) m.airline = '南美统配';
+  // 无航司字样的统配文字版按目的港命名（如 美东ORD方向 → ORD统配）
+  else if (/托盘\s*\d|散货\s*\d|重托|重散|泡托|泡散/.test(t)) {
+    const pi = t.search(/托盘|散货/);
+    const codes = ((pi >= 0 ? t.slice(0, pi) : t).match(/\b[A-Z]{3}\b/g) || []).filter(c => !DEPOT_CODES.includes(c));
+    if (codes.length) m.airline = `${codes[codes.length - 1]}统配`;
+  }
   // 注意：不能凭 PVG-FRA / MUC 字样就判 LH——FRA/MUC 统配文字版属于其他航司，LH 上海只有图片版表价
   // 中转点/备注（聚焦 AA/DL：经HNL / 经HND / 直飞DFW）
   if (m.airline === 'AA' && /美国本土点|DFW\+1段|标托/.test(t) && !/经HND|AA128|直飞DFW/.test(t)) m.transit = '经HNL';
