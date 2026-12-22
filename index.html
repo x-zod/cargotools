@@ -1212,12 +1212,17 @@
   .cv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .cv-f { min-width: 0; }
   .cv-f label { display: block; font-size: 12px; color: var(--text-2); margin-bottom: 6px; }
+  /* 汇率输入与转换按钮同高并排，按钮不抢输入框宽度 */
+  .cv-rate-row { display: flex; align-items: center; gap: 8px; }
+  .cv-rate-row input { flex: 1 1 auto; min-width: 0; }
+  #cvConvertBtn { flex: 0 0 auto; padding: 0 12px; white-space: nowrap; }
   .sum-dest { font-variant-numeric: tabular-nums; }
   #cvTotalWrap span { font-size: 12.5px; color: var(--text-3); }
   @media (max-width: 720px) {
     .cv-grid { grid-template-columns: 1fr; }
     .cv-title { gap: 10px; }
     .seg-btn { padding: 0 8px; }
+    .sum-row .cv-unit { display: inline; margin-bottom: 0; }
   }
   .cc-table input { text-align: right; }
   .cc-table td:nth-child(2) input { text-align: left; }
@@ -2127,8 +2132,8 @@
         <td class="result" id="ccRatio"></td>
       </tr>
       <tr>
-        <td>USD/RMB汇率</td>
-        <td><input id="ccRate" type="number" step="0.0001" inputmode="decimal" value="6.8"></td>
+        <td>RMB/USD转换</td>
+        <td><input id="ccRate" type="number" step="0.0001" inputmode="decimal" placeholder="输入当前结算汇率"></td>
         <td>成本计费重</td>
         <td class="result" id="ccCostW"></td>
       </tr>
@@ -2159,22 +2164,16 @@
   <div class="card">
     <div class="card-title">成本与售价</div>
     <table class="cc-table" style="table-layout:fixed"><colgroup><col style="width:30%"><col style="width:20%"><col style="width:25%"><col style="width:25%"></colgroup>
-      <tbody><tr>
+      <tbody>      <tr>
         <td>成本单价 RMB/KG</td>
         <td><input id="ccRmb" type="number" step="0.01" inputmode="decimal" placeholder="输入成本"></td>
-        <td>分泡后 RMB/KG</td>
+        <td>分泡后 <span class="cv-unit">RMB/KG</span></td>
         <td class="result" id="ccRmbAfter"></td>
       </tr>
       <tr>
-        <td>成本单价 USD/KG</td>
-        <td class="result" id="ccUsd"></td>
-        <td>分泡后 USD/KG</td>
-        <td class="result" id="ccUsdAfter"></td>
-      </tr>
-      <tr>
-        <td>目标售价 USD/KG</td>
+        <td>目标售价 RMB/KG</td>
         <td><input id="ccTargetUsd" type="number" step="0.01" inputmode="decimal" placeholder="反算成本"></td>
-        <td>对应成本 RMB/KG</td>
+        <td>对应成本 <span class="cv-unit">RMB/KG</span></td>
         <td class="result" id="ccTargetRmb"></td>
       </tr>
     </tbody></table>
@@ -2183,8 +2182,7 @@
   <div class="card">
     <div class="card-title">总成本</div>
     <table class="cc-table" style="table-layout:fixed"><colgroup><col style="width:30%"><col style="width:70%"></colgroup>
-      <tbody><tr><td>总成本 RMB</td><td class="result" id="ccTotalRmb"></td></tr>
-      <tr><td>总成本 USD</td><td class="result" id="ccTotalUsd"></td></tr>
+      <tbody><tr><td>总成本 <span class="cv-unit">RMB</span></td><td class="result" id="ccTotalRmb"></td></tr>
     </tbody></table>
   </div>
   </div>
@@ -2237,13 +2235,16 @@
               <input id="cvRmb" type="number" step="0.01" inputmode="decimal" placeholder="已知成本，算售价">
             </div>
             <div class="cv-f">
-              <label for="cvTarget">目标售价 (USD/KG)</label>
+              <label for="cvTarget">目标售价 (RMB/KG)</label>
               <input id="cvTarget" type="number" step="0.01" inputmode="decimal" placeholder="已知售价，反算成本">
             </div>
           </div>
           <div class="cv-f" style="margin-top:12px">
-            <label for="cvRate">USD/RMB 汇率</label>
-            <input id="cvRate" type="number" step="0.0001" inputmode="decimal" value="6.8">
+            <label for="cvRate">RMB/USD转换</label>
+            <div class="cv-rate-row">
+              <input id="cvRate" type="number" step="0.0001" inputmode="decimal" placeholder="输入当前结算汇率">
+              <button type="button" class="btn btn-ghost" id="cvConvertBtn" aria-pressed="false">转换成USD</button>
+            </div>
           </div>
         </div>
 
@@ -2261,14 +2262,12 @@
             <div class="sum-row"><span>实际重量 kg</span><b id="cvGw">—</b></div>
             <div class="sum-row"><span>密度 kg/m³</span><b id="cvRatio">—</b></div>
             <div class="sum-row sum-rows-key"><span>分泡后计费重 kg</span><b id="cvCostW">—</b></div>
-            <div class="sum-row"><span>成本单价 RMB/KG</span><b id="cvRmbOut">—</b></div>
-            <div class="sum-row"><span>成本单价 USD/KG</span><b id="cvUsd">—</b></div>
-            <div class="sum-row"><span>分泡后 RMB/KG</span><b id="cvRmbAfter">—</b></div>
-            <div class="sum-row"><span>分泡后 USD/KG</span><b id="cvUsdAfter">—</b></div>
+            <div class="sum-row"><span>成本单价 <span class="cv-unit">RMB/KG</span></span><b id="cvRmbOut">—</b></div>
+            <div class="sum-row"><span>分泡后 <span class="cv-unit">RMB/KG</span></span><b id="cvRmbAfter">—</b></div>
           </div>
           <div class="sum-rate">
             <div class="sum-rate-head"><span>总成本</span></div>
-            <div class="sum-rate-price is-empty" id="cvTotalWrap"><b id="cvTotalRmb">—</b><span>RMB</span></div>
+            <div class="sum-rate-price is-empty" id="cvTotalWrap"><b id="cvTotalRmb">—</b><span id="cvTotalUnit">RMB</span></div>
             <div class="sum-rate-meta" id="cvTotalUsd"></div>
           </div>
         </div>
@@ -8799,18 +8798,22 @@ function openRateDetail(id) {
 // @line:end id=js/trade/parser-registry
 // @line:begin id=js/trade/cost
 // ---------- 成本计算（完整货代版） ----------
+// 计算只管 RMB 口径；USD 是展示层按汇率折算，默认 RMB
+let _ccRaw = { rmbAfter: '', targetRmb: '', totalRmb: '' };
+let _ccShowUsd = false;
 function ccRefresh() {
   const vol = parseFloat($('ccVolume').value) || 0;
   const gw = parseFloat($('ccGW').value) || 0;
-  const rate = parseFloat($('ccRate').value) || 0;
   const div = parseFloat(document.querySelector('input[name=ccBilling]:checked').value);
   const isAir = (div === 0.006 || div === 0.007);
   const bubble = isAir ? (parseFloat(document.querySelector('input[name=ccBubble]:checked').value) || 0) : 0;
   const rmb = parseFloat($('ccRmb').value) || 0;
-  const targetUsd = parseFloat($('ccTargetUsd').value) || 0;
+  const targetRmb = parseFloat($('ccTargetUsd').value) || 0;
 
+  _ccRaw = { rmbAfter: '', targetRmb: '', totalRmb: '' };
   if (vol <= 0 && gw <= 0) {
-    ['ccCW','ccRatio','ccCostW','ccUsd','ccRmbAfter','ccUsdAfter','ccTargetRmb','ccTotalRmb','ccTotalUsd'].forEach(id => $(id).textContent = '');
+    ['ccCW','ccRatio','ccCostW'].forEach(id => $(id).textContent = '');
+    ccRender();
     return;
   }
   // 只报毛重（无体积）时按重货直算：体积重记 0，计费重取毛重
@@ -8821,47 +8824,68 @@ function ccRefresh() {
   $('ccRatio').textContent = vol > 0 ? (gw / vol).toFixed(4) : '';
   $('ccCostW').textContent = costW.toFixed(2);
 
-  if (rmb > 0 && rate > 0) {
-    const usd = rmb / rate;
-    $('ccUsd').textContent = usd.toFixed(4);
-    $('ccRmbAfter').textContent = (costW * rmb / cw).toFixed(4);
-    $('ccUsdAfter').textContent = (costW * usd / cw).toFixed(4);
-    $('ccTotalRmb').textContent = (costW * rmb).toFixed(2);
-    $('ccTotalUsd').textContent = (costW * usd).toFixed(2);
-  } else if (targetUsd > 0 && rate > 0 && gw > 0) {
-    // 反算：已知目标USD售价，求RMB成本单价
-    const targetRmb = (targetUsd * cw * rate) / costW;
-    $('ccTargetRmb').textContent = targetRmb.toFixed(2);
-    $('ccUsd').textContent = (targetRmb / rate).toFixed(4);
-    $('ccRmbAfter').textContent = (costW * targetRmb / cw).toFixed(4);
-    $('ccUsdAfter').textContent = targetUsd.toFixed(4);
-    $('ccTotalRmb').textContent = (costW * targetRmb).toFixed(2);
-    $('ccTotalUsd').textContent = (costW * targetUsd).toFixed(2);
+  if (rmb > 0) {
+    _ccRaw.rmbAfter = (costW * rmb / cw).toFixed(4);
+    _ccRaw.totalRmb = (costW * rmb).toFixed(2);
+  } else if (targetRmb > 0 && gw > 0) {
+    // 反算：已知目标RMB售价，求成本单价
+    _ccRaw.targetRmb = (targetRmb * cw / costW).toFixed(2);
+    _ccRaw.rmbAfter = targetRmb.toFixed(4);
+    _ccRaw.totalRmb = (targetRmb * cw).toFixed(2);
   }
+  ccRender();
 }
-['ccVolume','ccGW','ccRate'].forEach(id => $(id).addEventListener('input', ccRefresh));
+function ccSetText(id, v) {
+  const el = $(id);
+  if (el && el.textContent !== v) el.textContent = v;
+}
+function ccConv(raw, digits) {
+  const n = parseFloat(raw);
+  if (!(n > 0)) return '';
+  return _ccShowUsd ? (n / (parseFloat($('ccRate').value) || 0)).toFixed(digits) : raw;
+}
+// 结果栏与旧版表格共用同一份折算结果；USD 模式必须有有效汇率
+function ccRender() {
+  const rate = parseFloat($('ccRate').value) || 0;
+  if (_ccShowUsd && !(rate > 0)) _ccShowUsd = false;
+  const usd = _ccShowUsd;
+  const costRaw = _ccRaw.targetRmb || $('ccRmb').value;
+  const costOut = costRaw ? (usd ? (parseFloat(costRaw) / rate).toFixed(4) : costRaw) : '';
+  const afterOut = ccConv(_ccRaw.rmbAfter, 4);
+  const totalOut = ccConv(_ccRaw.totalRmb, 2);
 
-// 汇率记忆：改过的 USD/RMB 汇率存本地，下次打开沿用（清空则回退默认 6.8）
-const CC_RATE_KEY = 'af_cc_rate_v1';
-(function initCcRate() {
-  const saved = localStorage.getItem(CC_RATE_KEY);
-  const v = parseFloat(saved);
-  if (v > 0 && $('ccRate')) $('ccRate').value = saved;
-})();
-$('ccRate').addEventListener('input', () => {
-  const v = parseFloat($('ccRate').value);
-  try {
-    if (v > 0) localStorage.setItem(CC_RATE_KEY, String(v));
-    else localStorage.removeItem(CC_RATE_KEY);
-  } catch (e) {}
+  ccSetText('cvRmbOut', costOut || '—');
+  ccSetText('cvRmbAfter', afterOut || '—');
+  ccSetText('ccRmbAfter', afterOut);
+  ccSetText('ccTargetRmb', ccConv(_ccRaw.targetRmb, 4));
+  ccSetText('ccTotalRmb', totalOut);
+  ccSetText('cvTotalRmb', totalOut || '—');
+  ccSetText('cvTotalUnit', usd ? 'USD' : 'RMB');
+  if ($('cvTotalWrap')) $('cvTotalWrap').classList.toggle('is-empty', !totalOut);
+  ccSetText('cvTotalUsd', usd && _ccRaw.totalRmb ? '≈ ¥' + _ccRaw.totalRmb : '');
+  if ($('cvConvertBtn')) {
+    ccSetText('cvConvertBtn', usd ? '转换成RMB' : '转换成USD');
+    const pressed = usd ? 'true' : 'false';
+    if ($('cvConvertBtn').getAttribute('aria-pressed') !== pressed) $('cvConvertBtn').setAttribute('aria-pressed', pressed);
+  }
+  document.querySelectorAll('#view-cost .cv-unit').forEach(el => {
+    const next = el.textContent.replace(/^RMB|^USD/, usd ? 'USD' : 'RMB');
+    if (el.textContent !== next) el.textContent = next;
+  });
+}
+if ($('cvConvertBtn')) $('cvConvertBtn').addEventListener('click', () => {
+  if (!_ccShowUsd && !((parseFloat($('ccRate').value) || 0) > 0)) { toast('请先输入当前结算汇率'); $('cvRate').focus(); return; }
+  _ccShowUsd = !_ccShowUsd;
+  ccRender();
 });
-// 正算（RMB 成本）与反算（USD 目标售价）互斥：输入一个自动清空另一个
+['ccVolume','ccGW','ccRate'].forEach(id => $(id).addEventListener('input', ccRefresh));
+// 正算（RMB 成本）与反算（RMB 目标售价）互斥：输入一个自动清空另一个
 $('ccRmb').addEventListener('input', () => {
-  if ($('ccRmb').value) { $('ccTargetUsd').value = ''; $('ccTargetRmb').textContent = ''; }
+  if ($('ccRmb').value) $('ccTargetUsd').value = '';
   ccRefresh();
 });
 $('ccTargetUsd').addEventListener('input', () => {
-  if ($('ccTargetUsd').value) { $('ccRmb').value = ''; }
+  if ($('ccTargetUsd').value) $('ccRmb').value = '';
   ccRefresh();
 });
 document.querySelectorAll('input[name=ccBilling]').forEach(r => r.addEventListener('change', () => {
@@ -8955,16 +8979,7 @@ $('ccCalcVol').addEventListener('click', () => {
     row('cvGw', gw > 0 ? gw.toFixed(2) : '');
     row('cvRatio', t('ccRatio'));
     row('cvCostW', t('ccCostW'));
-    // 正算时成本单价值在输入框里，反算时落在「对应成本」单元格：取有值的那个
-    row('cvRmbOut', t('ccTargetRmb') || $('ccRmb').value);
-    row('cvUsd', t('ccUsd'));
-    row('cvRmbAfter', t('ccRmbAfter'));
-    row('cvUsdAfter', t('ccUsdAfter'));
-
-    const total = t('ccTotalRmb');
-    $('cvTotalRmb').textContent = total || '—';
-    $('cvTotalWrap').classList.toggle('is-empty', !total);
-    $('cvTotalUsd').textContent = t('ccTotalUsd') ? '≈ $' + t('ccTotalUsd') : '';
+    ccRender();
 
     $('cvState').textContent = cw ? '已计算' : '待输入';
     $('cvState').classList.toggle('is-ok', !!cw);
