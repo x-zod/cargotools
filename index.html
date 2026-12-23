@@ -2652,7 +2652,8 @@ const NOISE_DEST = new Set([
   'DIM','DIMS','VW','VOL','CHARGEABLE',
   'AOD','POR','DES','REF','QTY','LCL','FCL',
   'CMS','CM','MM','MTR','INCH','FEET','LBS','KG','WT','DIMENSION','SIZE',
-  'AOL','COMM','CARGO','DATA','AWB','MAW','HAW','ORIG','DEST','POL','POD'
+  'AOL','COMM','CARGO','DATA','AWB','MAW','HAW','ORIG','DEST','POL','POD',
+  'MIN','MAX','VIA','ETA','ETD','RMB','USD','CNY'
 ]);
 
 // 出发港/国内段三字码（非目的港）：多票拆分与统配解析共用
@@ -2841,6 +2842,13 @@ function parseText(text) {
 function parseTextMulti(text) {
   let t = smartComma(text).trim();
   if (!t) return [];
+
+  // 每行自带件重体与目的港的斜杠格式（如 "1 pcs // 47 x 26 x 15 cm // 4.6 kg - DFW"）
+  const recs = t.split(/\r?\n|(?<=[,，;；])\s*(?=\d+\s*(?:pcs|ctns?|plts?|boxes?|cases?|件|箱|托))/i).map(x => x.trim()).filter(Boolean);
+  if (recs.length > 1) {
+    const parsed = recs.map(x => parseText(x));
+    if (parsed.every(p => p.dest && (p.pieces || p.weight || p.volume))) return parsed;
+  }
 
   // 并列目的港：开头（可带 AOD:）或任意位置的 AOD: 前缀后，连续 2+ 个三字码用 / 或 & 连接，共用后续同一段货物数据
   // 例："AOD:SAP/XPL ...20cartons"→SAP/XPL；"GRU/VCP ...2pallets"→GRU/VCP；"WAW/CDG/BRU ..."；"UIO &GYE"
