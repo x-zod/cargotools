@@ -3328,7 +3328,7 @@ function renderSumRate(r, chosen, manual) {
   const bits = [chl];
   const wtLbl = (b.weightKey && WEIGHT_LABEL[b.weightKey]) ? wtQ(b.weightKey) : '';
   if (wtLbl) bits.push(wtLbl);
-  const denLbl = b.density ? (DENSITY_LABEL[b.density] ? dTierLabel(DENSITY_LABEL[b.density]) : dTierLabel(b.density)) : '';
+  const denLbl = b.density ? dTierLabel(densityLabel(b.density)) : '';
   if (denLbl) bits.push(denLbl);
   if (b.sheetDate) bits.push(String(b.sheetDate).slice(-5).replace('-', '/') + ' 生效');
   meta.textContent = bits.join(' · ');
@@ -3890,7 +3890,7 @@ function collectMatches(dest, weight, volume) {
               const np = (ndp[effectiveWk] !== undefined ? ndp[effectiveWk] : ndp[wk]);
               if (np === undefined) return;
               if (np === base) return;  // 相邻档价与命中档相同（UC spot 单一口径价）不再重复展示
-              nbrParts.push(`${dTierLabel(DENSITY_LABEL[nk] || nk)} ¥${fmtPrice(np + adj, r.pp, r.bare)}`);
+              nbrParts.push(`${dTierLabel(densityLabel(nk))} ¥${fmtPrice(np + adj, r.pp, r.bare)}`);
             });
             if (nbrParts.length) neighborNote = '相邻档：' + nbrParts.join(' / ');
           }
@@ -3941,7 +3941,7 @@ function collectMatches(dest, weight, volume) {
         if (availW.length || availD.length) {
           missing.push({
             airline: s.airline, transit: s.transit || '', matchedDest: (r.dest||'').trim(),
-            avail: `重量档:${availW.map(k=>wtQ(k)).join('/')||'无'} 比重档:${availD.map(k=>dTierLabel(DENSITY_LABEL[k]||k)).join('/')||'无'}`,
+            avail: `重量档:${availW.map(k=>wtQ(k)).join('/')||'无'} 比重档:${availD.map(k=>dTierLabel(densityLabel(k))).join('/')||'无'}`,
             sheetDate: s.date
           });
         }
@@ -3974,7 +3974,7 @@ function collectMatches(dest, weight, volume) {
                 if (!ndp) return;
                 const np = ndp[bestP.weightKey] !== undefined ? ndp[bestP.weightKey] : ndp[wk];
                 if (np === undefined) return;
-                nbrParts.push(`${dTierLabel(DENSITY_LABEL[nk] || nk)} ¥${fmtPrice(np + trInfo.fee + adj, tierHubRow.pp, tierHubRow.bare)}`);
+                nbrParts.push(`${dTierLabel(densityLabel(nk))} ¥${fmtPrice(np + trInfo.fee + adj, tierHubRow.pp, tierHubRow.bare)}`);
               });
               if (nbrParts.length) neighborNoteT = '相邻档：' + nbrParts.join(' / ');
             }
@@ -4159,7 +4159,7 @@ function renderRateMatch(destIn, weightVal, volumeVal, selKey) {
       guaRows.forEach(({sheet,row}) => {
         dbg += `<br>· ${esc(sheet.airline)} (${esc((sheet.date||'').replace(/-/g,'/'))}) 显示名"${esc(row.dest)}"<br>&nbsp;&nbsp;标准价=${esc(JSON.stringify(row.prices||{}))}<br>&nbsp;&nbsp;比重价=${esc(JSON.stringify(row.densityPrices||{}))}`;
       });
-      dbg += `<br>本次询价：毛重 ${c.weight}kg → ${wtQ(matchWeightKey(c.weight > 0 ? c.weight : c.chargeW))}（运价列按毛重），计费重 ${c.chargeW}kg（计费），密度比 ${densityRatio.toFixed(0)} → ${dTierLabel(DENSITY_LABEL[dk]||dk||'—')}`;
+      dbg += `<br>本次询价：毛重 ${c.weight}kg → ${wtQ(matchWeightKey(c.weight > 0 ? c.weight : c.chargeW))}（运价列按毛重），计费重 ${c.chargeW}kg（计费），密度比 ${densityRatio.toFixed(0)} → ${dTierLabel(densityLabel(dk)||'—')}`;
     } else {
       dbg += `<br><b>${esc(dest)} 没有任何表价行入库</b>（可能被灰色过滤掉，或表里没有）`;
     }
@@ -4179,7 +4179,7 @@ function renderRateMatch(destIn, weightVal, volumeVal, selKey) {
     if (ruleAdj < 0) adjHits.push(`重货-${-ruleAdj}`);
     else if (m.tierCut > 0) adjHits.push(`重货-${m.tierCut}`);
     const smallHit = adjHits.length > 0;
-    const denLbl = m.density ? (DENSITY_LABEL[m.density] || m.density) : null;  // 自定义比重档 key（如 1:80-）直显，不再丢段
+    const denLbl = m.density ? densityLabel(m.density) : null;
     const isUC = /^UC/i.test(m.airline || '');
     // 档位显示统一规则（所有航司）：重量档 Q45/Q100/Q300/Q500/Q1000 按【毛重】定档（不是计费重/体积重），但标签跟随【实际取价档】——表里没有毛重档对应价列时（如 AA128 只有 100/300/500KGS），显示回退后真正取价的档位，不硬标无价的 Q45；比重档只显示数字符号；单维度单标、双维度 "Q100 · 1:80-"
     const gwTier = m.weightKey || matchWeightKey(c.weight > 0 ? c.weight : c.chargeW);
@@ -4742,7 +4742,7 @@ function openDetail(id) {
       <div class="price-row">
         <span class="price-label">表价</span>
         <span style="color:var(--primary);font-size:16px">${r.ratePrice?('¥'+fmtNum(r.ratePrice,2)+' /kg'):'-'}</span>
-        ${r.rateAirline?`<span class="price-meta">${esc(r.rateAirline)}${r.rateTransit?(' · '+esc(r.rateTransit)):''}${r.rateDensity?(' · '+DENSITY_LABEL[r.rateDensity]):''}${r.rateDate?(' · '+esc(r.rateDate.replace(/-/g,'/'))):''}</span>`:''}
+        ${r.rateAirline?`<span class="price-meta">${esc(r.rateAirline)}${r.rateTransit?(' · '+esc(r.rateTransit)):''}${r.rateDensity?(' · '+densityLabel(r.rateDensity)):''}${r.rateDate?(' · '+esc(r.rateDate.replace(/-/g,'/'))):''}</span>`:''}
         <button class="btn btn-ghost btn-sm btn-mini" id="btnReMatchRate" title="用当前已导入表价重新匹配此票">更新</button>
       </div>
       <div class="price-row price-edit">
@@ -4968,7 +4968,7 @@ $('btnExportCSV').addEventListener('click', () => {
       const base = { airline:s.airline, date:(s.date||'').replace(/-/g,'/'), expiry:exp, dest:(r.dest||'').trim() };
       WEIGHT_ORDER.forEach(k => { if (r.prices && r.prices[k]!=null) rateRows.push([...Object.values(base), WEIGHT_LABEL[k], r.prices[k], '', ''].map(csvEsc).join(',')); });
       if (r.densityPrices) Object.keys(r.densityPrices).forEach(dk => {
-        const dl = DENSITY_LABEL[dk] || dk;
+        const dl = densityLabel(dk);
         WEIGHT_ORDER.forEach(k => { const v = r.densityPrices[dk][k]; if (v!=null) rateRows.push([...Object.values(base), WEIGHT_LABEL[k], v, '比重', dl].map(csvEsc).join(',')); });
       });
     });
@@ -5282,6 +5282,14 @@ const DENSITY_LABEL = { '200+':'1:200+','300+':'1:300+','500+':'1:500+','800+':'
   '<1:80':'泡1:80-','<1:100':'泡1:100-','<1:120':'泡1:120-','<1:140':'泡1:140-','<1:150':'泡1:150-','<1:200':'泡1:200-','<1:250':'泡1:250-','<1:300':'泡1:300-',
   '1:100+':'重1:100+','1:120+':'重1:120+','1:140+':'重1:140+','1:150+':'重1:150+','1:200+':'重1:200+','1:250+':'重1:250+','1:300+':'重1:300+','1:400+':'重1:400+','1:500+':'重1:500+','1:800+':'重1:800+','1:1000+':'重1:1000+',
   '1:150-':'泡1:150-','1:140-':'泡1:140-','1:130-':'泡1:130-','1:120-':'泡1:120-','1:100-':'泡1:100-','1:500-':'泡1:500-','1:1000-':'泡1:1000-' };
+// 泡货档统一显示「泡1:N-」，兼容 <1:N / 1:N- / 泡1:N 等写法
+function densityLabel(k) {
+  if (k === null || k === undefined || k === '') return '';
+  const s = String(k).trim();
+  const m = /^(?:[<≤＜]1:(\d+)|1:(\d+)(?:-|以下)|泡(?:货)?1:(\d+)-?)/.exec(s);
+  if (m) return '泡1:' + (m[1] || m[2] || m[3]) + '-';
+  return DENSITY_LABEL[s] || s;
+}
 // 表价参考卡档位统一显示格式（所有航司）：重量档 → Q45/Q100/Q300/Q500/Q1000；比重档 → 纯数字符号（重1:500+→1:500+，泡1:120-→1:120-，标准(150-200)→150-200，平散货保持文字）
 function wtQ(wk){ return wk ? 'Q' + String(wk).replace(/^w/i, '') : ''; }
 function dTierLabel(lbl){
@@ -7529,10 +7537,10 @@ function runQuickSearch() {
       part += '<button class="btn btn-ghost btn-sm quick-open-rate" data-open-rate="' + esc(s.id) + '" style="padding:3px 10px;font-size:12px">查看原表</button>';
       part += '</div>';
       rows.forEach(r => {
-        part += rowPrices(r.prices, '标准', adj);
+        if (!(r.densityPrices && r.densityPrices.flat)) part += rowPrices(r.prices, '标准', adj);
         const dp = r.densityPrices || {};
         Object.keys(dp).forEach(dk => {
-          part += rowPrices(dp[dk], (dk === 'flat' ? '平散货' : (DENSITY_LABEL[dk] || dk)), adj);
+          part += rowPrices(dp[dk], (dk === 'flat' ? '平散货' : densityLabel(dk)), adj);
         });
       });
       part += '</div>';
@@ -8729,7 +8737,7 @@ function openRateDetail(id) {
               else if (d < 0) mainHtml += ` <small style="color:var(--green);font-weight:600">↓${-d}</small>`;
             }
           }
-          let rh = `<tr><td><b>${esc(r.dest)}</b></td><td>${DENSITY_LABEL[dk]||dk}</td>` +
+          let rh = `<tr><td><b>${esc(r.dest)}</b></td><td>${densityLabel(dk)}</td>` +
             `<td style="font-weight:600">${mainHtml}</td>`;
           vKeys.forEach(lb => {
             const v = variantOf(lb, dk);
@@ -8781,7 +8789,7 @@ function openRateDetail(id) {
           html += `</tr>`;
         }
         densityKeys.forEach(dk => {
-          html += `<tr>${!showMain ? `<td rowspan="${span}"><b>${esc(r.dest)}</b></td>` : ''}<td>${DENSITY_LABEL[dk]||dk}</td>`;
+          html += `<tr>${!showMain ? `<td rowspan="${span}"><b>${esc(r.dest)}</b></td>` : ''}<td>${densityLabel(dk)}</td>`;
           weightKeys.forEach(k => html += cell(dp[dk][k], k, r.dest, dk));
           html += `</tr>`;
         });
