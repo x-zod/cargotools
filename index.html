@@ -6730,9 +6730,9 @@ function renderInterlineTargets(rows) {
   const stops = rows._stops || [];
   let html = `<div style="font-size:13px;color:var(--green)">✔ 识别为 interline 目的港价格清单：<b>${rows.length}</b> 个有效港` +
     (stops.length ? `（停收已排除：${esc(stops.join(' / '))}）` : '') + `</div>`;
-  const lib = loadRates().filter(s => !s.expired && Array.isArray(s.rows) && s.rows.length && /HNL/i.test(s.transit || ''));
+  const lib = loadRates().filter(s => !s.expired && /AA/i.test(s.airline || '') && /HNL/i.test(s.transit || '') && Array.isArray(s.rows) && s.rows.length);
   if (lib.length) {
-    html += `<div style="font-size:12.5px;color:var(--text-2);margin-top:6px">补充到现有表价（可多选；只增改清单内目的港，不动其它港；不勾选则按上方航司/中转新建）：</div>`;
+    html += `<div style="font-size:12.5px;color:var(--text-2);margin-top:6px">补充到 AA 经HNL 表价（可多选；只增改清单内目的港，不动其它港；不勾选则按上方航司/中转新建）：</div>`;
     lib.forEach(s => {
       html += `<label style="display:flex;align-items:center;gap:6px;font-size:13px;margin-top:4px;cursor:pointer">` +
         `<input type="checkbox" data-interline-target="${esc(s.id)}" checked> ` +
@@ -6740,7 +6740,7 @@ function renderInterlineTargets(rows) {
         `<span style="color:var(--text-3)">生效 ${esc(String(s.date || '').replace(/-/g, '/'))} · ${s.rows.length} 行</span></label>`;
     });
   } else {
-    html += `<div style="font-size:12px;color:var(--text-3);margin-top:4px">当前没有可补充的 HNL 表价；填好上方航司与中转后保存将新建表价。</div>`;
+    html += `<div style="font-size:12px;color:var(--text-3);margin-top:4px">当前没有可补充的 AA 经HNL 表价；填好上方航司与中转后保存将新建表价。</div>`;
   }
   box.innerHTML = html;
 }
@@ -7683,23 +7683,12 @@ function parseDLBareRate(text, rawText, ctx) {
   const skipSet = new Set();
   for (const sm of text.matchAll(/((?:[A-Z]{3}\/)*[A-Z]{3})\s*[:：]\s*不收/g)) sm[1].split('/').forEach(c => skipSet.add(c));
   const stopsD = extractInterlineStops(rawText || text);
-  const interD = scanInterlinePairs(text, INTERLINE_SA_CODES);
   stopsD.forEach(c => skipSet.add(c));
-  Object.keys(interD).forEach(c => { if (!stopsD.has(c)) skipSet.delete(c); });
   const destList = [];
   DLA.filter(c => !skipSet.has(c)).forEach(c => destList.push([c, baseG['DTW/MSP/SLC/LAX'], add45NA]));
   DLUS.filter(c => !skipSet.has(c)).forEach(c => destList.push([c, baseG['其他美国本土点'], add45NA]));
   DLCAN.filter(c => !skipSet.has(c)).forEach(c => destList.push([c, baseG['加拿大'], add45NA]));
-  const usedSA = new Set();
-  DLSA.filter(c => !skipSet.has(c)).forEach(c => {
-    usedSA.add(c);
-    const b = interD[c] !== undefined ? interD[c] : baseG['其他南美点'];
-    destList.push([c, b, add45SA, exD.caps]);
-  });
-  Object.keys(interD).forEach(c => {
-    if (usedSA.has(c) || skipSet.has(c)) return;
-    destList.push([c, interD[c], add45SA, exD.caps]);
-  });
+  DLSA.filter(c => !skipSet.has(c)).forEach(c => destList.push([c, baseG['其他南美点'], add45SA, exD.caps]));
   const rows = destList.filter(([c, b]) => b && c).map(([c, b, a, cap]) => {
     const r = makeDLRow(+b, +a, cap); r.dest = c; return r;
   });
@@ -7827,7 +7816,7 @@ function parseUnifiedRateText(text) {
   return parseUnifiedMain(text, rawText, ctx);
 }
 
-// interline 南美目的港价格清单（AA/DL 经HNL）：目的港+单价；停收/灰色港不建价，可单独补充到现有表价
+// interline 南美目的港价格清单（AA 经HNL-DFW-MIA）：目的港+单价；停收/灰色港不建价，仅补充 AA 经HNL 表价
 const INTERLINE_SA_CODES = new Set([
   ...Object.keys(AA_HNL_ZONE).filter(c => AA_HNL_ZONE[c] === 'SA'),
   ...Object.keys(DL_DEST_POOL).filter(c => DL_DEST_POOL[c] === 'SA')
