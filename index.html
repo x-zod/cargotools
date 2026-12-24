@@ -5364,7 +5364,8 @@ function pickSegDensityKey(densityPrices, ratio, fallback) {
 function parseHeavyTiers(text) {
   const tiers = [], palCut = {};
   let queryMin = 0;
-  const inSeg = (seg, sink) => { const re = /1[:：]\s*(\d{2,4})\s*[—\-]\s*(\d+(?:\.\d+)?)/g; let z; while ((z = re.exec(seg))) sink(+z[1], +z[2]); };
+  // 兼容「1:500,-8」与「1:800↑单询」写法
+  const inSeg = (seg, sink) => { const re = /1[:：]\s*(\d{2,4})\s*[,，]?\s*[—\-]\s*(\d+(?:\.\d+)?)/g; let z; while ((z = re.exec(seg))) sink(+z[1], +z[2]); };
   // 新句式分列段：「散：1:250-7，1:300-10，1:500-12，1:800单询」「托：1:250-8，1:300-12，1:500-14」
   const scSeg = text.match(/(?:^|\s)散[货]?[：:]\s*(.+?)(?=\s托[盘]?[：:]|\sPS|\s*$)/i);
   const palSeg = text.match(/(?:^|\s)托[盘]?[：:]\s*(.+?)(?=\s散[货]?[：:]|\sPS|\s*$)/i);
@@ -5372,12 +5373,12 @@ function parseHeavyTiers(text) {
   if (scSeg && /1[:：]\d+\s*[—\-]\s*\d/.test(scSeg[1])) {
     segMode = true;
     inSeg(scSeg[1], (min, cut) => { if (!tiers.some(t => t.min === min)) tiers.push({ key: '1:'+min+'+', min, scut: cut }); });
-    const qm = scSeg[1].match(/1[:：](\d{2,4})\s*单询/); if (qm) queryMin = +qm[1];
+    const qm = scSeg[1].match(/1[:：](\d{2,4})\s*[↑⬆]?\s*单询/); if (qm) queryMin = +qm[1];
   }
   if (palSeg && /1[:：]\d+\s*[—\-]\s*\d/.test(palSeg[1])) {
     segMode = true;
     inSeg(palSeg[1], (min, cut) => { palCut['1:'+min+'+'] = cut; });
-    if (!queryMin) { const qm2 = palSeg[1].match(/1[:：](\d{2,4})\s*单询/); if (qm2) queryMin = +qm2[1]; }
+    if (!queryMin) { const qm2 = palSeg[1].match(/1[:：](\d{2,4})\s*[↑⬆]?\s*单询/); if (qm2) queryMin = +qm2[1]; }
   }
   // 托盘重货减价（旧句式 托盘1:300-8 / 托盘比重达到1:300及以上-8）
   const palRe = /托盘(?:比重达到)?\s*1:(\d+)\s*(?:及以上)?[—-]\s*(\d+)/gi;
@@ -7723,8 +7724,10 @@ function parseAAHnlRate(text, rawText, ctx) {
     codes.forEach(c => { if (ports[c] === undefined) ports[c] = digit; });
   }
   const USH = Object.keys(AA_HNL_ZONE).filter(c => AA_HNL_ZONE[c] === 'US');
-  // DFW+1段组：DFW 再走一段的港（LAX/ORD/PHX 卡转 + DFW-北美直飞 KOA）
-  const DFW1 = ['LAX', 'ORD', 'PHX', 'KOA'];
+  // DFW+1段组：DFW 卡转点（202612 AA HNL出发.pdf 21 港）+ DFW-北美直飞 KOA
+  const DFW1 = ['LAX','ORD','PHX','KOA','ABQ','ATL','AUS','BNA','DEN','ELP','GDL','IAH','LRD','MCI','MEM','MEX','MFE','MIA','MSY','MTY','STL','TUL'];
+  // ORD+1段组：ORD 卡转点（202612 AA HNL出发.pdf 21 港）
+  const ORD1 = ['ATL','BNA','CLE','CLT','CMH','CVG','DEN','DFW','DTW','IND','JFK','MCI','MEM','MKE','MSP','OMA','PHL','SDF','STL','YUL','YYZ'];
   const OTH_US = USH.filter(c => c !== 'DFW' && !DFW1.includes(c));
   const grpRe = /(DFW(?:\s*\/\s*(?:[A-Z]{3}\s*\/?\s*)*)?[＋+]\s*1段|其他北美点|其他美国本土点)\s*散?\s*[:：]?\s*(\d+)\s*\+{1,2}/gi;
   let gx;
@@ -7734,6 +7737,9 @@ function parseAAHnlRate(text, rawText, ctx) {
     const target = isDFW1 ? DFW1 : OTH_US;
     target.forEach(c => { if (ports[c] === undefined) ports[c] = +gx[2]; });
   }
+  // ORD+1段只补尚未定价的港：直飞 / DFW+1段 / 其他北美点已定价者优先
+  const ord1m = text.match(/ORD\s*[＋+]\s*1\s*段\s*[:：]?\s*(\d+)\s*\+{1,2}/);
+  if (ord1m) ORD1.forEach(c => { if (ports[c] === undefined) ports[c] = +ord1m[1]; });
   // 旧版硬编码 SKIP_HNL 黑名单已废弃：「不收」按原文「XXX/YYY：不收」句式动态判定；
   // 若某港既标不收又明确列价（如本期 GRU），按价建表并在备注显著提醒核实
   const skipSet = new Set();
